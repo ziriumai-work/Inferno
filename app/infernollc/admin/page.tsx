@@ -30,7 +30,13 @@ import {
   QuizQuestionItem,
 } from "@/utils/dataStore";
 import type { KnowledgeBaseItem } from "@/lib/chatbotData";
-import { formatGoogleMeetUrl, generateGoogleMeetCode, isInvalidOrFakeMeetUrl } from "@/lib/meetUtils";
+import {
+  formatGoogleMeetUrl,
+  generateGoogleMeetCode,
+  isInvalidOrFakeMeetUrl,
+  cleanUrlString,
+  getDefaultGoogleMeetUrl,
+} from "@/lib/meetUtils";
 
 // Active Tab navigation items
 type AdminTab =
@@ -254,8 +260,8 @@ function ImageDropzone({
     aspectRatio === "square"
       ? "w-32 h-32"
       : aspectRatio === "wide"
-      ? "w-full h-36"
-      : "w-full h-44";
+        ? "w-full h-36"
+        : "w-full h-44";
 
   return (
     <div className="space-y-2">
@@ -334,7 +340,9 @@ function ImageDropzone({
 
             <div className="flex items-center gap-2 flex-wrap justify-center">
               <span className="text-[11px] text-[var(--adm-text-muted)] truncate max-w-xs font-mono">
-                {value.startsWith("data:") ? "Image loaded (embedded data)" : value}
+                {value.startsWith("data:")
+                  ? "Image loaded (embedded data)"
+                  : value}
               </span>
               <button
                 type="button"
@@ -382,7 +390,9 @@ function ImageDropzone({
             </div>
             <p className="text-xs font-semibold text-[var(--adm-text-primary)] font-[family-name:var(--font-space-grotesk)]">
               Drag &amp; drop an image here, or{" "}
-              <span className="text-[var(--primary)] underline underline-offset-2">browse files</span>
+              <span className="text-[var(--primary)] underline underline-offset-2">
+                browse files
+              </span>
             </p>
             <p className="text-[11px] text-[var(--adm-text-muted)] mt-1">
               {placeholderHint}
@@ -851,7 +861,8 @@ function GalleryManager({
           className="p-4 rounded-xl border border-dashed border-[var(--adm-card-border)] hover:border-[var(--primary)] text-center cursor-pointer bg-[var(--adm-card-subtle)]"
         >
           <p className="text-xs text-[var(--adm-text-muted)]">
-            No gallery photos added yet. Click &ldquo;+ Upload Photos&rdquo; to add tournament or initiative photos.
+            No gallery photos added yet. Click &ldquo;+ Upload Photos&rdquo; to
+            add tournament or initiative photos.
           </p>
         </div>
       )}
@@ -884,7 +895,15 @@ function getTabIcon(tabId: string) {
   switch (tabId) {
     case "overview":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <rect width="7" height="9" x="3" y="3" rx="1" />
           <rect width="7" height="5" x="14" y="3" rx="1" />
           <rect width="7" height="9" x="14" y="12" rx="1" />
@@ -893,14 +912,30 @@ function getTabIcon(tabId: string) {
       );
     case "leads":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
           <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
         </svg>
       );
     case "bookings":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <rect width="18" height="18" x="3" y="4" rx="2" />
           <line x1="16" x2="16" y1="2" y2="6" />
           <line x1="8" x2="8" y1="2" y2="6" />
@@ -910,13 +945,29 @@ function getTabIcon(tabId: string) {
       );
     case "hero":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
         </svg>
       );
     case "about":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
@@ -925,14 +976,30 @@ function getTabIcon(tabId: string) {
       );
     case "services":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <rect width="20" height="14" x="2" y="7" rx="2" />
           <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
         </svg>
       );
     case "contracts":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
           <polyline points="14 2 14 8 20 8" />
           <line x1="16" x2="8" y1="13" y2="13" />
@@ -942,7 +1009,15 @@ function getTabIcon(tabId: string) {
       );
     case "partnerships":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" />
           <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2" />
           <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8" />
@@ -951,7 +1026,15 @@ function getTabIcon(tabId: string) {
       );
     case "news":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
           <path d="M18 14h-8" />
           <path d="M15 18h-5" />
@@ -960,7 +1043,15 @@ function getTabIcon(tabId: string) {
       );
     case "careers":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="8.5" cy="7" r="4" />
           <line x1="20" x2="20" y1="8" y2="14" />
@@ -969,13 +1060,29 @@ function getTabIcon(tabId: string) {
       );
     case "community":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
         </svg>
       );
     case "quiz":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
           <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
           <path d="m9 14 2 2 4-4" />
@@ -983,7 +1090,15 @@ function getTabIcon(tabId: string) {
       );
     case "knowledge":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
           <line x1="12" x2="12.01" y1="17" y2="17" />
@@ -991,7 +1106,15 @@ function getTabIcon(tabId: string) {
       );
     case "settings":
       return (
-        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="w-5 h-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
           <circle cx="12" cy="12" r="3" />
         </svg>
@@ -1140,7 +1263,41 @@ export default function AdminPage() {
   const [adminCustomNote, setAdminCustomNote] = useState("");
   const [isUpdatingBooking, setIsUpdatingBooking] = useState(false);
   const [isSendingMeetInvite, setIsSendingMeetInvite] = useState(false);
-  const [isGoogleConnected, setIsGoogleConnected] = useState(false);
+  const [isGoogleConnected, setIsGoogleConnected] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("tig_google_calendar_connected") === "true";
+    }
+    return false;
+  });
+  const [manualRefreshToken, setManualRefreshToken] = useState("");
+  const [isSavingRefreshToken, setIsSavingRefreshToken] = useState(false);
+
+  // ── SLOT CREATION & MANAGEMENT STATE ──
+  const [isCreateSlotModalOpen, setIsCreateSlotModalOpen] = useState(false);
+  const [slotCreateMode, setSlotCreateMode] = useState<"single" | "batch">("single");
+  const [newSlotDate, setNewSlotDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split("T")[0];
+  });
+  const [newSlotTime, setNewSlotTime] = useState("10:00");
+  const [newSlotDuration, setNewSlotDuration] = useState(30);
+  const [newSlotTimezone, setNewSlotTimezone] = useState("EST");
+
+  // Batch states
+  const [batchDate, setBatchDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split("T")[0];
+  });
+  const [batchStartHour, setBatchStartHour] = useState(9);
+  const [batchEndHour, setBatchEndHour] = useState(17);
+  const [batchInterval, setBatchInterval] = useState(30);
+  const [batchTimezone, setBatchTimezone] = useState("EST");
+  const [batchSkipLunch, setBatchSkipLunch] = useState(true);
+
+  const [isCreatingSlot, setIsCreatingSlot] = useState(false);
+  const [selectedSlotForManage, setSelectedSlotForManage] = useState<any | null>(null);
 
   const showToast = useCallback(
     (
@@ -1159,7 +1316,15 @@ export default function AdminPage() {
     try {
       const res = await fetch("/api/auth/google");
       const data = await res.json();
-      setIsGoogleConnected(Boolean(data.connected));
+      const connected = Boolean(
+        data.connected || data.hasRefreshToken || data.hasAccessToken,
+      );
+      setIsGoogleConnected(connected);
+      if (connected && typeof window !== "undefined") {
+        try {
+          localStorage.setItem("tig_google_calendar_connected", "true");
+        } catch {}
+      }
     } catch {
       // Non-blocking
     }
@@ -1173,13 +1338,30 @@ export default function AdminPage() {
     if (searchParams?.get("google_calendar") === "connected") {
       showToast("Google Calendar & Meet successfully connected!");
       setIsGoogleConnected(true);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("tig_google_calendar_connected", "true");
+        } catch {}
+      }
+      checkGoogleAuth();
     } else if (searchParams?.get("google_error")) {
       showToast("Google Calendar error: " + searchParams.get("google_error"));
     }
-  }, [searchParams]);
+  }, [searchParams, checkGoogleAuth]);
+
+  useEffect(() => {
+    if (activeTab === "bookings" && liveSlotsList.length === 0 && !isLoadingSlots) {
+      void handleInspectSlots(true);
+    }
+  }, [activeTab, liveSlotsList.length, isLoadingSlots]);
 
   const handleDisconnectGoogle = async () => {
-    if (!confirm("Are you sure you want to disconnect Google Calendar integration?")) return;
+    if (
+      !confirm(
+        "Are you sure you want to disconnect Google Calendar integration?",
+      )
+    )
+      return;
     try {
       await fetch("/api/auth/google", {
         method: "POST",
@@ -1187,9 +1369,48 @@ export default function AdminPage() {
         body: JSON.stringify({ action: "disconnect" }),
       });
       setIsGoogleConnected(false);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("tig_google_calendar_connected");
+        } catch {}
+      }
       showToast("Google Calendar disconnected.");
     } catch {
       showToast("Failed to disconnect Google Calendar.");
+    }
+  };
+
+  const handleSaveRefreshToken = async () => {
+    if (!manualRefreshToken.trim()) return;
+    setIsSavingRefreshToken(true);
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "set_refresh_token",
+          refreshToken: manualRefreshToken.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setIsGoogleConnected(true);
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem("tig_google_calendar_connected", "true");
+          } catch {}
+        }
+        setManualRefreshToken("");
+        showToast(
+          "Google Refresh Token saved successfully! Integration active.",
+        );
+      } else {
+        showToast(data.error || "Failed to save refresh token.", "error");
+      }
+    } catch (err: any) {
+      showToast(err.message || "Failed to save refresh token.", "error");
+    } finally {
+      setIsSavingRefreshToken(false);
     }
   };
 
@@ -1864,23 +2085,146 @@ export default function AdminPage() {
     }
   };
 
-  const handleInspectSlots = async () => {
+  const handleInspectSlots = async (silent: boolean = false) => {
     setIsLoadingSlots(true);
     try {
       const res = await fetch("/api/bookings/slots?days=14");
       const data = await res.json();
       if (data.slots) {
-        setLiveSlotsList(data.slots);
-        setActiveSlotsCount(data.slots.length);
+        // Strict deduplication by minute precision
+        const slotMap = new Map<string, any>();
+        for (const s of data.slots) {
+          const key = new Date(s.start_time).toISOString().substring(0, 16);
+          if (!slotMap.has(key)) {
+            slotMap.set(key, s);
+          } else {
+            const existing = slotMap.get(key);
+            if (existing.is_available && !s.is_available) {
+              slotMap.set(key, s);
+            }
+          }
+        }
+        const uniqueSlots = Array.from(slotMap.values());
+        setLiveSlotsList(uniqueSlots);
+        setActiveSlotsCount(uniqueSlots.length);
         setShowSlotsGrid(true);
-        showToast(
-          `Retrieved ${data.slots.length} available slots for the next 14 days.`,
-        );
+        if (!silent) {
+          showToast(
+            `Retrieved ${uniqueSlots.length} unique consultation slots for the next 14 days.`,
+          );
+        }
       }
     } catch (err: any) {
-      alert("Failed to query live slots: " + err.message);
+      if (!silent) {
+        alert("Failed to query live slots: " + err.message);
+      }
     } finally {
       setIsLoadingSlots(false);
+    }
+  };
+
+  const handleDeduplicateSlots = async () => {
+    setIsLoadingSlots(true);
+    try {
+      const res = await fetch("/api/bookings/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "deduplicate" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to deduplicate slots.");
+      showToast(`✓ Purged ${data.removedCount ?? 0} duplicate slots from database!`);
+      void handleInspectSlots(true);
+    } catch (err: any) {
+      showToast(err.message || "Failed to remove duplicate slots.", "error");
+    } finally {
+      setIsLoadingSlots(false);
+    }
+  };
+
+  const handleCreateSingleSlot = async () => {
+    if (!newSlotDate || !newSlotTime) {
+      showToast("Please choose a date and start time.", "error");
+      return;
+    }
+    setIsCreatingSlot(true);
+    try {
+      const res = await fetch("/api/bookings/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: newSlotDate,
+          time: newSlotTime,
+          duration: Number(newSlotDuration) || 30,
+          timezone: newSlotTimezone || "EST",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to create slot.");
+      }
+      setIsCreateSlotModalOpen(false);
+      showToast(`✓ Consultation slot created for ${newSlotDate} at ${newSlotTime} (${newSlotTimezone})!`);
+      void handleInspectSlots(true);
+    } catch (err: any) {
+      showToast(err.message || "Failed to create slot.", "error");
+    } finally {
+      setIsCreatingSlot(false);
+    }
+  };
+
+  const handleCreateBatchSlots = async () => {
+    if (!batchDate) {
+      showToast("Please select a date for batch slot generation.", "error");
+      return;
+    }
+    setIsCreatingSlot(true);
+    try {
+      const res = await fetch("/api/bookings/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          batch: true,
+          date: batchDate,
+          startHour: Number(batchStartHour) || 9,
+          endHour: Number(batchEndHour) || 17,
+          intervalMinutes: Number(batchInterval) || 30,
+          timezone: batchTimezone || "EST",
+          skipLunch: Boolean(batchSkipLunch),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate batch slots.");
+      }
+      setIsCreateSlotModalOpen(false);
+      showToast(`✓ Generated ${data.count} consultation slots for ${batchDate}!`);
+      void handleInspectSlots(true);
+    } catch (err: any) {
+      showToast(err.message || "Failed to generate batch slots.", "error");
+    } finally {
+      setIsCreatingSlot(false);
+    }
+  };
+
+  const handleDeleteSlot = async (slotId: string) => {
+    if (!confirm("Are you sure you want to remove this consultation slot from your calendar?")) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/bookings/slots?id=${encodeURIComponent(slotId)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete slot.");
+      }
+      setSelectedSlotForManage(null);
+      setLiveSlotsList((prev) => prev.filter((s) => s.id !== slotId));
+      setActiveSlotsCount((prev) => (prev ? Math.max(0, prev - 1) : 0));
+      showToast("✓ Slot removed from calendar.");
+    } catch (err: any) {
+      showToast(err.message || "Failed to delete slot.", "error");
     }
   };
 
@@ -1888,11 +2232,11 @@ export default function AdminPage() {
   const handleSelectBooking = (b: any) => {
     setSelectedBooking(b);
     setAdminCustomNote("");
-    const existing = b.meeting_url || b.raw?.meeting_url;
-    const defaultMeet = siteSettings?.defaultMeetingUrl || process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL;
-    const autoMeet = existing && !isInvalidOrFakeMeetUrl(existing)
-      ? formatGoogleMeetUrl(existing)
-      : (defaultMeet || "");
+    const existing = cleanUrlString(b.meeting_url || b.raw?.meeting_url);
+    const autoMeet =
+      existing && !isInvalidOrFakeMeetUrl(existing)
+        ? existing
+        : "";
     setCustomMeetingUrl(autoMeet);
   };
 
@@ -1911,39 +2255,17 @@ export default function AdminPage() {
     if (matching) {
       handleSelectBooking(matching);
     } else {
-      // Create a virtual booking view for this slot
-      const virtual = {
-        id: slot.id,
-        full_name: "Available / Unassigned",
-        email: "operations@theinfernogroup.com",
-        phone: "N/A",
-        company: "The Inferno Group Consultation Desk",
-        meeting_type: "Strategy Consultation",
-        created_at: slot.start_time,
-        slot_date: new Date(slot.start_time).toLocaleDateString(),
-        slot_time: new Date(slot.start_time).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        timezone: slot.timezone || "EST",
-        status: slot.is_available ? "available" : "reserved",
-        meeting_url: formatGoogleMeetUrl(slot.meeting_url, slot.id),
-        delay_minutes: 0,
-        delay_message: "",
-        notes: `Live calendar slot (${new Date(slot.start_time).toLocaleString()} – ${new Date(slot.end_time).toLocaleTimeString()}). Click 'Join Video Room' to test audio/video environment.`,
-        source: "Live Calendar Inventory",
-        raw: slot,
-      };
-      handleSelectBooking(virtual);
+      // It is an unbooked, available consultation slot
+      setSelectedSlotForManage(slot);
     }
   };
 
   const handleJoinMeeting = (b: any) => {
-    const existing = b.meeting_url || b.raw?.meeting_url;
-    const defaultMeet = siteSettings?.defaultMeetingUrl || process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL;
-    const targetUrl = existing && !isInvalidOrFakeMeetUrl(existing)
-      ? formatGoogleMeetUrl(existing)
-      : (defaultMeet || "https://meet.google.com/new");
+    const existing = cleanUrlString(b.meeting_url || b.raw?.meeting_url);
+    const targetUrl =
+      existing && !isInvalidOrFakeMeetUrl(existing)
+        ? existing
+        : `/meet?booking=${encodeURIComponent(b.id)}`;
     window.open(targetUrl, "_blank", "noopener,noreferrer");
     showToast(`Opening meeting room for ${b.full_name}...`);
   };
@@ -1951,8 +2273,15 @@ export default function AdminPage() {
   const handleConfirmBooking = async (b: any) => {
     setIsUpdatingBooking(true);
     setIsSendingMeetInvite(true);
-    const defaultMeet = siteSettings?.defaultMeetingUrl || process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL;
-    const customUrl = customMeetingUrl && !isInvalidOrFakeMeetUrl(customMeetingUrl) ? customMeetingUrl.trim() : undefined;
+    const defaultMeet =
+      cleanUrlString(
+        siteSettings?.defaultMeetingUrl ||
+          process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL,
+      ) || getDefaultGoogleMeetUrl();
+    const customUrl =
+      customMeetingUrl && !isInvalidOrFakeMeetUrl(customMeetingUrl)
+        ? cleanUrlString(customMeetingUrl)
+        : undefined;
 
     try {
       // 1. Dispatch the invitation email with Google Meet / bridge link (handles calendar event creation and database update)
@@ -1968,7 +2297,9 @@ export default function AdminPage() {
         }),
       });
       const emailData = await emailRes.json().catch(() => ({}));
-      const confirmedMeetingUrl = emailData?.meetingUrl || formatGoogleMeetUrl(customUrl, b.id, defaultMeet);
+      const confirmedMeetingUrl =
+        emailData?.meetingUrl ||
+        formatGoogleMeetUrl(customUrl, b.id, defaultMeet);
 
       // 2. Ensure notes and status are also saved in database
       await fetch("/api/bookings", {
@@ -1992,20 +2323,29 @@ export default function AdminPage() {
             : item,
         ),
       );
-      setSelectedBooking((prev: any) =>
-        prev
-          ? { ...prev, status: "confirmed", meeting_url: confirmedMeetingUrl }
-          : null,
-      );
-      setCustomMeetingUrl(confirmedMeetingUrl);
+
+      // Close the consultation dossier dialog and return back to the consultation page
+      setSelectedBooking(null);
+      setAdminCustomNote("");
+      setCustomMeetingUrl("");
+      setActiveTab("bookings");
+
+      // Refresh bookings from Supabase in the background
+      void fetchSupabaseBookings();
 
       if (emailRes.ok && emailData.success) {
-        showToast(`Consultation confirmed & meeting link emailed to ${b.email}!`);
+        showToast(
+          `Consultation confirmed & meeting link emailed to ${b.email}!`,
+        );
       } else {
-        showToast(`Consultation confirmed! Meeting URL: ${confirmedMeetingUrl}`);
+        showToast(
+          `Consultation confirmed! Meeting URL: ${confirmedMeetingUrl}`,
+        );
       }
     } catch (err: any) {
-      showToast(`Consultation confirmed. (Email notice: ${err.message || "logged"})`);
+      showToast(
+        `Consultation confirmed. (Email notice: ${err.message || "logged"})`,
+      );
     } finally {
       setIsUpdatingBooking(false);
       setIsSendingMeetInvite(false);
@@ -2046,7 +2386,11 @@ export default function AdminPage() {
 
   const handleEmailMeetingLink = async (b: any, urlToEmail?: string) => {
     if (!b || !b.id) return;
-    const finalUrl = urlToEmail || (customMeetingUrl && !isInvalidOrFakeMeetUrl(customMeetingUrl) ? customMeetingUrl.trim() : undefined);
+    const finalUrl = urlToEmail
+      ? cleanUrlString(urlToEmail)
+      : customMeetingUrl && !isInvalidOrFakeMeetUrl(customMeetingUrl)
+        ? cleanUrlString(customMeetingUrl)
+        : undefined;
     setIsSendingMeetInvite(true);
     try {
       const res = await fetch("/api/bookings/send-invite", {
@@ -2059,7 +2403,8 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        const returnedUrl = data.meetingUrl || finalUrl || formatGoogleMeetUrl(undefined, b.id);
+        const returnedUrl =
+          data.meetingUrl || finalUrl || formatGoogleMeetUrl(undefined, b.id);
         showToast(`Meeting link emailed to ${b.email}!`);
         setDbBookings((prev) =>
           prev.map((item) =>
@@ -2151,19 +2496,38 @@ export default function AdminPage() {
       const res = await fetch(`/api/bookings?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
-      if (res.ok) {
-        setDbBookings((prev) => prev.filter((b) => b.id !== id));
-        setSelectedBooking(null);
-        showToast("Booking cancelled and slot restored to available.");
-        void fetchSupabaseBookings();
-      } else {
-        alert("Failed to cancel booking via server API.");
-      }
+      // Also delete from leads API if present
+      await fetch(`/api/leads?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }).catch(() => {});
+
+      // Remove from both local state collections
+      setDbBookings((prev) => prev.filter((b) => b.id !== id));
+      const updatedLeads = leads.filter(
+        (l) => l.id !== id && (l as any).booking_id !== id,
+      );
+      setLeads(updatedLeads);
+      dataStore.saveLeads(updatedLeads);
+
+      setSelectedBooking(null);
+      showToast("Booking cancelled and slot restored to available.");
+      void fetchSupabaseBookings();
     } catch (err: any) {
       alert("Error cancelling booking: " + err.message);
     } finally {
       setIsUpdatingBooking(false);
     }
+  };
+
+  const handlePurgeStaleBookings = () => {
+    // Remove all leads of type "BOOKING" from local storage and leads state that don't exist in dbBookings
+    const activeDbIds = new Set(dbBookings.map((b) => b.id));
+    const cleanedLeads = leads.filter(
+      (l) => l.type !== "BOOKING" || activeDbIds.has(l.id),
+    );
+    setLeads(cleanedLeads);
+    dataStore.saveLeads(cleanedLeads);
+    showToast("Purged stale local booking cache.");
   };
 
   // ── BACKUP, EXPORT & FACTORY RESET ──
@@ -2243,30 +2607,10 @@ export default function AdminPage() {
     });
   }, [leads, leadTypeFilter, leadStatusFilter, leadSearch]);
 
-  // Combined Bookings
+  // Combined Bookings: When Supabase is online (bookingLoadError is null),
+  // Supabase 'bookings' table is the single source of truth.
+  // Deleted rows in Supabase will NOT be resurrected from local leads!
   const combinedBookings = useMemo(() => {
-    const localBookings = leads
-      .filter((l) => l.type === "BOOKING")
-      .map((l) => ({
-        id: l.id,
-        full_name: l.name || "Anonymous Client",
-        email: l.email || "N/A",
-        phone: l.phone || "N/A",
-        company: l.company || "N/A",
-        meeting_type: l.consultType || "Consultation",
-        created_at: l.createdAt,
-        slot_date: l.date || "Scheduled",
-        slot_time: l.time || "",
-        timezone: l.timezone || "EST",
-        status: (l as any).status || "confirmed",
-        meeting_url: (l as any).meeting_url || "",
-        delay_minutes: (l as any).delay_minutes || 0,
-        delay_message: (l as any).delay_message || "",
-        notes: l.notes || l.message || "",
-        source: "Local Transmission",
-        raw: l,
-      }));
-
     const remote = dbBookings.map((b) => ({
       id: b.id,
       full_name: b.full_name,
@@ -2294,8 +2638,36 @@ export default function AdminPage() {
       raw: b,
     }));
 
+    // If Supabase is connected and loaded, do not pull deleted bookings from leads.
+    // Only fall back to local leads if Supabase encountered a load error (offline mode).
+    if (!bookingLoadError) {
+      return remote;
+    }
+
+    const localBookings = leads
+      .filter((l) => l.type === "BOOKING")
+      .map((l) => ({
+        id: l.id,
+        full_name: l.name || "Anonymous Client",
+        email: l.email || "N/A",
+        phone: l.phone || "N/A",
+        company: l.company || "N/A",
+        meeting_type: l.consultType || "Consultation",
+        created_at: l.createdAt,
+        slot_date: l.date || "Scheduled",
+        slot_time: l.time || "",
+        timezone: l.timezone || "EST",
+        status: (l as any).status || "confirmed",
+        meeting_url: (l as any).meeting_url || "",
+        delay_minutes: (l as any).delay_minutes || 0,
+        delay_message: (l as any).delay_message || "",
+        notes: l.notes || l.message || "",
+        source: "Local Transmission (Offline)",
+        raw: l,
+      }));
+
     return [...remote, ...localBookings];
-  }, [leads, dbBookings]);
+  }, [leads, dbBookings, bookingLoadError]);
 
   // ── PAGINATION COMPUTATIONS & AUTO-RESETS ──
   const totalLeadPages = Math.max(
@@ -2445,8 +2817,8 @@ export default function AdminPage() {
                 Password Reset Transmission Sent
               </h3>
               <p className="text-xs text-[var(--adm-text-muted)] mb-6">
-                Check your inbox for a secure credential recovery token to update your
-                administrative credentials.
+                Check your inbox for a secure credential recovery token to
+                update your administrative credentials.
               </p>
               <button
                 type="button"
@@ -2480,7 +2852,8 @@ export default function AdminPage() {
                   Reset Administrative Passcode
                 </h3>
                 <p className="text-xs text-[var(--adm-text-muted)] mt-1">
-                  Enter your administrative email to receive a secure credential reset link.
+                  Enter your administrative email to receive a secure credential
+                  reset link.
                 </p>
               </div>
 
@@ -2603,7 +2976,9 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                     title={showPassword ? "Hide password" : "Show password"}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)] transition-colors cursor-pointer rounded-lg hover:bg-[var(--adm-card)]"
                   >
@@ -2668,8 +3043,12 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setAuthEmail(process.env.NEXT_PUBLIC_DEFAULT_ADMIN_EMAIL || "");
-                    setAuthPassword(process.env.NEXT_PUBLIC_DEFAULT_ADMIN_PASSWORD || "");
+                    setAuthEmail(
+                      process.env.NEXT_PUBLIC_DEFAULT_ADMIN_EMAIL || "",
+                    );
+                    setAuthPassword(
+                      process.env.NEXT_PUBLIC_DEFAULT_ADMIN_PASSWORD || "",
+                    );
                   }}
                   className="text-xs text-[var(--primary)] font-bold hover:underline transition-colors cursor-pointer"
                 >
@@ -2732,25 +3111,57 @@ export default function AdminPage() {
             }`}
           >
             {toastState.type === "error" ? (
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                className="w-3.5 h-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <circle cx="12" cy="12" r="10" />
                 <line x1="15" y1="9" x2="9" y2="15" />
                 <line x1="9" y1="9" x2="15" y2="15" />
               </svg>
             ) : toastState.type === "warning" ? (
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                className="w-3.5 h-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                 <line x1="12" y1="9" x2="12" y2="13" />
                 <line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
             ) : toastState.type === "info" ? (
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                className="w-3.5 h-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="16" x2="12" y2="12" />
                 <line x1="12" y1="8" x2="12.01" y2="8" />
               </svg>
             ) : (
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                className="w-3.5 h-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             )}
@@ -3288,7 +3699,15 @@ export default function AdminPage() {
               title="Export complete CMS backup"
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--adm-card-border)] bg-[var(--adm-card)] hover:border-[var(--primary)] hover:text-[var(--primary)] text-xs font-bold text-[var(--adm-text-primary)] transition-all cursor-pointer shadow-2xs active:scale-95 font-[family-name:var(--font-space-grotesk)]"
             >
-              <svg className="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                className="w-3.5 h-3.5 shrink-0 opacity-80"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
@@ -3300,7 +3719,15 @@ export default function AdminPage() {
               title="Import CMS backup from file"
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--adm-card-border)] bg-[var(--adm-card)] hover:border-[var(--primary)] hover:text-[var(--primary)] text-xs font-bold text-[var(--adm-text-primary)] transition-all cursor-pointer shadow-2xs active:scale-95 font-[family-name:var(--font-space-grotesk)]"
             >
-              <svg className="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                className="w-3.5 h-3.5 shrink-0 opacity-80"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" />
                 <line x1="12" y1="3" x2="12" y2="15" />
@@ -3312,7 +3739,15 @@ export default function AdminPage() {
               title="Reset all content to factory seed defaults"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-red-500/25 bg-red-500/10 hover:bg-red-500 hover:text-white text-xs font-bold text-red-600 dark:text-red-400 transition-all cursor-pointer shadow-2xs active:scale-95 font-[family-name:var(--font-space-grotesk)]"
             >
-              <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                className="w-3.5 h-3.5 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                 <path d="M3 3v5h5" />
               </svg>
@@ -3425,7 +3860,15 @@ export default function AdminPage() {
                     onClick={() => void fetchSupabaseBookings()}
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-xs transition-all shadow-2xs cursor-pointer active:scale-95 font-[family-name:var(--font-space-grotesk)] shrink-0"
                   >
-                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      className="w-3.5 h-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M20 7v5h-5M4 17v-5h5" />
                       <path d="M5.6 9a7 7 0 0 1 11.55-2.6L20 12M4 12l2.85 5.6A7 7 0 0 0 18.4 15" />
                     </svg>
@@ -3684,7 +4127,10 @@ export default function AdminPage() {
                           className="rounded-lg border border-[var(--adm-card-border)] bg-[var(--adm-card-subtle)] hover:bg-[rgba(225,77,24,0.06)] hover:border-[var(--primary)] hover:text-[var(--primary)] px-3 py-2 text-left text-[11px] font-semibold text-[var(--adm-text-primary)] transition-all cursor-pointer font-[family-name:var(--font-space-grotesk)] shadow-2xs group flex items-center justify-between"
                         >
                           <span>{item.label}</span>
-                          <span className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-xs opacity-70 group-hover:opacity-100" aria-hidden="true">
+                          <span
+                            className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-xs opacity-70 group-hover:opacity-100"
+                            aria-hidden="true"
+                          >
                             ↗
                           </span>
                         </button>
@@ -3953,7 +4399,15 @@ export default function AdminPage() {
                                   title="Click to open resume in a new tab"
                                 >
                                   <span>📎 {lead.resumeName}</span>
-                                  <svg className="w-3 h-3 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <svg
+                                    className="w-3 h-3 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
                                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                                     <polyline points="15 3 21 3 21 9" />
                                     <line x1="10" y1="14" x2="21" y2="3" />
@@ -4043,7 +4497,9 @@ export default function AdminPage() {
                           transmissions
                         </span>
                         <div className="flex items-center gap-1.5 ml-3">
-                          <span className="text-[var(--adm-text-muted)]">Per page:</span>
+                          <span className="text-[var(--adm-text-muted)]">
+                            Per page:
+                          </span>
                           <select
                             value={leadPageSize}
                             onChange={(e) => {
@@ -4072,7 +4528,9 @@ export default function AdminPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setLeadCurrentPage((p) => Math.max(1, p - 1))}
+                          onClick={() =>
+                            setLeadCurrentPage((p) => Math.max(1, p - 1))
+                          }
                           disabled={leadCurrentPage === 1}
                           className="px-2.5 py-1 rounded-lg border border-[var(--adm-card-border)] bg-[var(--adm-card)] text-[var(--adm-text-primary)] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--adm-card-subtle)] cursor-pointer transition-colors"
                           title="Previous page"
@@ -4080,7 +4538,10 @@ export default function AdminPage() {
                           ‹ Prev
                         </button>
 
-                        {getPaginationRange(leadCurrentPage, totalLeadPages).map((p, idx) => (
+                        {getPaginationRange(
+                          leadCurrentPage,
+                          totalLeadPages,
+                        ).map((p, idx) => (
                           <button
                             key={idx}
                             type="button"
@@ -4097,7 +4558,11 @@ export default function AdminPage() {
 
                         <button
                           type="button"
-                          onClick={() => setLeadCurrentPage((p) => Math.min(totalLeadPages, p + 1))}
+                          onClick={() =>
+                            setLeadCurrentPage((p) =>
+                              Math.min(totalLeadPages, p + 1),
+                            )
+                          }
                           disabled={leadCurrentPage >= totalLeadPages}
                           className="px-2.5 py-1 rounded-lg border border-[var(--adm-card-border)] bg-[var(--adm-card)] text-[var(--adm-text-primary)] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--adm-card-subtle)] cursor-pointer transition-colors"
                           title="Next page"
@@ -4240,28 +4705,40 @@ export default function AdminPage() {
                             Consultation Booking Record
                           </div>
                           <div className="text-xs text-[var(--adm-text-muted)] mt-0.5">
-                            Scheduled: <strong>{selectedLead.date || "Scheduled Slot"}</strong> at <strong>{selectedLead.time || ""}</strong> ({selectedLead.timezone || "EST"})
+                            Scheduled:{" "}
+                            <strong>
+                              {selectedLead.date || "Scheduled Slot"}
+                            </strong>{" "}
+                            at <strong>{selectedLead.time || ""}</strong> (
+                            {selectedLead.timezone || "EST"})
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
-                            const matching = combinedBookings.find((b) => b.id === selectedLead.id) || {
+                            const matching = combinedBookings.find(
+                              (b) => b.id === selectedLead.id,
+                            ) || {
                               id: selectedLead.id,
                               full_name: selectedLead.name || "Client",
                               email: selectedLead.email || "N/A",
                               phone: selectedLead.phone || "N/A",
                               company: selectedLead.company || "N/A",
-                              meeting_type: selectedLead.consultType || "Consultation",
+                              meeting_type:
+                                selectedLead.consultType || "Consultation",
                               created_at: selectedLead.createdAt,
                               slot_date: selectedLead.date || "Scheduled",
                               slot_time: selectedLead.time || "",
                               timezone: selectedLead.timezone || "EST",
                               status: selectedLead.status || "confirmed",
-                              meeting_url: (selectedLead as any).meeting_url || "",
+                              meeting_url:
+                                (selectedLead as any).meeting_url || "",
                               delay_minutes: 0,
                               delay_message: "",
-                              notes: selectedLead.notes || selectedLead.message || "",
+                              notes:
+                                selectedLead.notes ||
+                                selectedLead.message ||
+                                "",
                               source: "Local Transmission",
                               raw: selectedLead,
                             };
@@ -4278,7 +4755,8 @@ export default function AdminPage() {
 
                     {/* Specific details */}
                     {/* Structured Employment Application Dossier */}
-                    {(selectedLead.type === "APPLICATION" || selectedLead.applicationDetails) && (
+                    {(selectedLead.type === "APPLICATION" ||
+                      selectedLead.applicationDetails) && (
                       <div className="space-y-4 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-2xl p-4 sm:p-5">
                         <div className="flex items-center justify-between border-b border-[var(--adm-card-border)] pb-3">
                           <h4 className="text-xs font-bold text-[var(--adm-text-primary)] uppercase tracking-wider font-[family-name:var(--font-space-grotesk)] flex items-center gap-2">
@@ -4297,7 +4775,10 @@ export default function AdminPage() {
                               Work Authorization
                             </span>
                             <span className="text-xs font-bold text-[var(--adm-text-primary)]">
-                              {selectedLead.workAuthorization || selectedLead.applicationDetails?.workAuthorization || "Declared"}
+                              {selectedLead.workAuthorization ||
+                                selectedLead.applicationDetails
+                                  ?.workAuthorization ||
+                                "Declared"}
                             </span>
                           </div>
 
@@ -4306,7 +4787,10 @@ export default function AdminPage() {
                               Security Clearance
                             </span>
                             <span className="text-xs font-bold text-[var(--secondary)]">
-                              {selectedLead.securityClearance || selectedLead.applicationDetails?.securityClearance || "None"}
+                              {selectedLead.securityClearance ||
+                                selectedLead.applicationDetails
+                                  ?.securityClearance ||
+                                "None"}
                             </span>
                           </div>
 
@@ -4315,7 +4799,10 @@ export default function AdminPage() {
                               Travel / Deployment
                             </span>
                             <span className="text-xs font-bold text-[var(--adm-text-primary)]">
-                              {selectedLead.willingToTravel || selectedLead.applicationDetails?.willingToTravel || "Flexible"}
+                              {selectedLead.willingToTravel ||
+                                selectedLead.applicationDetails
+                                  ?.willingToTravel ||
+                                "Flexible"}
                             </span>
                           </div>
                         </div>
@@ -4327,7 +4814,10 @@ export default function AdminPage() {
                               Experience Level
                             </span>
                             <span className="font-semibold text-[var(--adm-text-primary)]">
-                              {selectedLead.yearsExperience || selectedLead.applicationDetails?.yearsExperience || "N/A"}
+                              {selectedLead.yearsExperience ||
+                                selectedLead.applicationDetails
+                                  ?.yearsExperience ||
+                                "N/A"}
                             </span>
                           </div>
 
@@ -4336,7 +4826,10 @@ export default function AdminPage() {
                               Education Completed
                             </span>
                             <span className="font-semibold text-[var(--adm-text-primary)]">
-                              {selectedLead.educationLevel || selectedLead.applicationDetails?.educationLevel || "N/A"}
+                              {selectedLead.educationLevel ||
+                                selectedLead.applicationDetails
+                                  ?.educationLevel ||
+                                "N/A"}
                             </span>
                           </div>
 
@@ -4345,7 +4838,10 @@ export default function AdminPage() {
                               Earliest Available Date
                             </span>
                             <span className="font-semibold text-[var(--adm-text-primary)]">
-                              {selectedLead.earliestStartDate || selectedLead.applicationDetails?.earliestStartDate || "Immediate"}
+                              {selectedLead.earliestStartDate ||
+                                selectedLead.applicationDetails
+                                  ?.earliestStartDate ||
+                                "Immediate"}
                             </span>
                           </div>
 
@@ -4354,26 +4850,39 @@ export default function AdminPage() {
                               Desired Compensation
                             </span>
                             <span className="font-semibold text-[var(--primary)]">
-                              {selectedLead.desiredCompensation || selectedLead.applicationDetails?.desiredCompensation || "Standard Rate"}
+                              {selectedLead.desiredCompensation ||
+                                selectedLead.applicationDetails
+                                  ?.desiredCompensation ||
+                                "Standard Rate"}
                             </span>
                           </div>
                         </div>
 
                         {/* Location & LinkedIn */}
                         <div className="flex flex-wrap gap-4 text-xs pt-1 border-t border-[var(--adm-card-border)]">
-                          {(selectedLead.cityStateZip || selectedLead.applicationDetails?.cityStateZip) && (
+                          {(selectedLead.cityStateZip ||
+                            selectedLead.applicationDetails?.cityStateZip) && (
                             <div>
-                              <span className="text-[var(--adm-text-muted)] mr-1.5">Candidate Location:</span>
+                              <span className="text-[var(--adm-text-muted)] mr-1.5">
+                                Candidate Location:
+                              </span>
                               <strong className="text-[var(--adm-text-primary)]">
-                                {selectedLead.cityStateZip || selectedLead.applicationDetails?.cityStateZip}
+                                {selectedLead.cityStateZip ||
+                                  selectedLead.applicationDetails?.cityStateZip}
                               </strong>
                             </div>
                           )}
-                          {(selectedLead.linkedinUrl || selectedLead.applicationDetails?.linkedinUrl) && (
+                          {(selectedLead.linkedinUrl ||
+                            selectedLead.applicationDetails?.linkedinUrl) && (
                             <div>
-                              <span className="text-[var(--adm-text-muted)] mr-1.5">LinkedIn / Portfolio:</span>
+                              <span className="text-[var(--adm-text-muted)] mr-1.5">
+                                LinkedIn / Portfolio:
+                              </span>
                               <a
-                                href={selectedLead.linkedinUrl || selectedLead.applicationDetails?.linkedinUrl}
+                                href={
+                                  selectedLead.linkedinUrl ||
+                                  selectedLead.applicationDetails?.linkedinUrl
+                                }
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-[var(--secondary)] font-semibold hover:underline"
@@ -4385,35 +4894,46 @@ export default function AdminPage() {
                         </div>
 
                         {/* Certifications Pills */}
-                        {((selectedLead.certifications && selectedLead.certifications.length > 0) ||
-                          (selectedLead.applicationDetails?.certifications && selectedLead.applicationDetails.certifications.length > 0)) && (
+                        {((selectedLead.certifications &&
+                          selectedLead.certifications.length > 0) ||
+                          (selectedLead.applicationDetails?.certifications &&
+                            selectedLead.applicationDetails.certifications
+                              .length > 0)) && (
                           <div className="pt-2">
                             <span className="text-[0.68rem] text-[var(--adm-text-muted)] uppercase tracking-wider block font-semibold mb-1.5">
-                              Verified Industry Certifications &amp; Credentials:
+                              Verified Industry Certifications &amp;
+                              Credentials:
                             </span>
                             <div className="flex flex-wrap gap-1.5">
-                              {(selectedLead.certifications || selectedLead.applicationDetails?.certifications || []).map(
-                                (c, cIdx) => (
-                                  <span
-                                    key={cIdx}
-                                    className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-md text-[0.72rem] font-semibold"
-                                  >
-                                    ✓ {c}
-                                  </span>
-                                )
-                              )}
+                              {(
+                                selectedLead.certifications ||
+                                selectedLead.applicationDetails
+                                  ?.certifications ||
+                                []
+                              ).map((c, cIdx) => (
+                                <span
+                                  key={cIdx}
+                                  className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-md text-[0.72rem] font-semibold"
+                                >
+                                  ✓ {c}
+                                </span>
+                              ))}
                             </div>
                           </div>
                         )}
 
                         {/* Statement of Interest */}
-                        {(selectedLead.cover || selectedLead.applicationDetails?.statementOfInterest) && (
+                        {(selectedLead.cover ||
+                          selectedLead.applicationDetails
+                            ?.statementOfInterest) && (
                           <div className="pt-2">
                             <span className="text-[0.68rem] text-[var(--adm-text-muted)] uppercase tracking-wider block font-semibold mb-1">
-                              Candidate Statement of Interest &amp; Qualifications:
+                              Candidate Statement of Interest &amp;
+                              Qualifications:
                             </span>
                             <div className="bg-[var(--adm-card)] border border-[var(--adm-card-border)] rounded-xl p-3 text-xs text-[var(--adm-text-primary)] whitespace-pre-line leading-relaxed">
-                              {selectedLead.applicationDetails?.statementOfInterest || selectedLead.cover}
+                              {selectedLead.applicationDetails
+                                ?.statementOfInterest || selectedLead.cover}
                             </div>
                           </div>
                         )}
@@ -4421,30 +4941,45 @@ export default function AdminPage() {
                         {/* Legal Attestation */}
                         <div className="p-2.5 bg-[var(--adm-card)] rounded-xl border border-[var(--adm-card-border)] flex flex-wrap items-center justify-between gap-2 text-[0.72rem]">
                           <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                            <svg className="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <svg
+                              className="w-3.5 h-3.5 text-emerald-600"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                            >
                               <polyline points="20 6 9 17 4 12"></polyline>
                             </svg>
-                            E-Verify &amp; Truth in Application Attestation Confirmed
+                            E-Verify &amp; Truth in Application Attestation
+                            Confirmed
                           </span>
-                          {(selectedLead.digitalSignature || selectedLead.applicationDetails?.digitalSignature) && (
+                          {(selectedLead.digitalSignature ||
+                            selectedLead.applicationDetails
+                              ?.digitalSignature) && (
                             <span className="text-[var(--adm-text-muted)]">
-                              Digital Signature: <strong className="text-[var(--adm-text-primary)] font-mono">{selectedLead.digitalSignature || selectedLead.applicationDetails?.digitalSignature}</strong>
+                              Digital Signature:{" "}
+                              <strong className="text-[var(--adm-text-primary)] font-mono">
+                                {selectedLead.digitalSignature ||
+                                  selectedLead.applicationDetails
+                                    ?.digitalSignature}
+                              </strong>
                             </span>
                           )}
                         </div>
                       </div>
                     )}
 
-                    {selectedLead.cover && selectedLead.type !== "APPLICATION" && (
-                      <div>
-                        <h4 className="text-xs font-bold text-[var(--adm-text-primary)] uppercase tracking-wider mb-1.5 font-[family-name:var(--font-space-grotesk)]">
-                          Cover Statement / Background
-                        </h4>
-                        <div className="bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl p-3 text-xs text-[var(--adm-text-primary)] whitespace-pre-line leading-relaxed">
-                          {selectedLead.cover}
+                    {selectedLead.cover &&
+                      selectedLead.type !== "APPLICATION" && (
+                        <div>
+                          <h4 className="text-xs font-bold text-[var(--adm-text-primary)] uppercase tracking-wider mb-1.5 font-[family-name:var(--font-space-grotesk)]">
+                            Cover Statement / Background
+                          </h4>
+                          <div className="bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl p-3 text-xs text-[var(--adm-text-primary)] whitespace-pre-line leading-relaxed">
+                            {selectedLead.cover}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
                     {selectedLead.message && (
                       <div>
@@ -4498,8 +5033,18 @@ export default function AdminPage() {
                             className="font-bold text-[var(--secondary)] hover:text-[var(--primary)] hover:underline inline-flex items-center gap-1 cursor-pointer transition-colors"
                             title="Click to open resume in a new tab"
                           >
-                            <span>{selectedLead.resumeName || "Uploaded Document"}</span>
-                            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <span>
+                              {selectedLead.resumeName || "Uploaded Document"}
+                            </span>
+                            <svg
+                              className="w-3.5 h-3.5 shrink-0"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
                               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                               <polyline points="15 3 21 3 21 9" />
                               <line x1="10" y1="14" x2="21" y2="3" />
@@ -4513,7 +5058,15 @@ export default function AdminPage() {
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--primary)] hover:opacity-90 text-white rounded-lg text-xs font-semibold cursor-pointer font-[family-name:var(--font-space-grotesk)] shadow-xs transition-all active:scale-95"
                             title="Open resume in a new browser tab"
                           >
-                            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg
+                              className="w-3.5 h-3.5 shrink-0"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
                               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                               <polyline points="15 3 21 3 21 9" />
                               <line x1="10" y1="14" x2="21" y2="3" />
@@ -4526,7 +5079,15 @@ export default function AdminPage() {
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--secondary)] hover:opacity-90 text-white rounded-lg text-xs font-semibold cursor-pointer font-[family-name:var(--font-space-grotesk)] shadow-xs transition-all active:scale-95"
                             title="Download resume file"
                           >
-                            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg
+                              className="w-3.5 h-3.5 shrink-0"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
                               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                               <polyline points="7 10 12 15 17 10" />
                               <line x1="12" y1="15" x2="12" y2="3" />
@@ -4556,13 +5117,23 @@ export default function AdminPage() {
                           {isSavingNotes ? (
                             <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
                           ) : (
-                            <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <svg
+                              className="w-3 h-3 shrink-0"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
                               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
                               <polyline points="17 21 17 13 7 13 7 21" />
                               <polyline points="7 3 7 8 15 8" />
                             </svg>
                           )}
-                          <span>{isSavingNotes ? "Saving..." : "Save Notes"}</span>
+                          <span>
+                            {isSavingNotes ? "Saving..." : "Save Notes"}
+                          </span>
                         </button>
                       </div>
                       <textarea
@@ -4602,7 +5173,15 @@ export default function AdminPage() {
                           className="px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95 shadow-2xs"
                           title="Permanently delete this transmission record"
                         >
-                          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg
+                            className="w-3.5 h-3.5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
                             <polyline points="3 6 5 6 21 6" />
                             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                           </svg>
@@ -4627,7 +5206,15 @@ export default function AdminPage() {
                   <div className="bg-[var(--adm-card)] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[var(--adm-card-border)] space-y-4 animate-scale-up">
                     <div className="flex items-start gap-3.5">
                       <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg
+                          className="w-5 h-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
                           <polyline points="3 6 5 6 21 6" />
                           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                           <line x1="10" y1="11" x2="10" y2="17" />
@@ -4639,7 +5226,9 @@ export default function AdminPage() {
                           Confirm Lead Deletion
                         </h3>
                         <p className="text-xs text-[var(--adm-text-muted)] mt-1 leading-relaxed">
-                          Are you sure you want to permanently delete this transmission record? This action will remove the record from Supabase and cannot be undone.
+                          Are you sure you want to permanently delete this
+                          transmission record? This action will remove the
+                          record from Supabase and cannot be undone.
                         </p>
                       </div>
                     </div>
@@ -4648,17 +5237,22 @@ export default function AdminPage() {
                     <div className="p-3.5 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl text-xs space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-[var(--adm-text-primary)]">
-                          {leadToDelete.name || leadToDelete.contactName || "Anonymous Submitter"}
+                          {leadToDelete.name ||
+                            leadToDelete.contactName ||
+                            "Anonymous Submitter"}
                         </span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[rgba(225,77,24,0.08)] text-[var(--primary)] border border-[rgba(225,77,24,0.2)]">
                           {leadToDelete.type}
                         </span>
                       </div>
                       <div className="text-[var(--adm-text-muted)] truncate font-medium">
-                        {leadToDelete.email || leadToDelete.contactEmail || "No email provided"}
+                        {leadToDelete.email ||
+                          leadToDelete.contactEmail ||
+                          "No email provided"}
                       </div>
                       <div className="text-[10px] text-[var(--adm-text-muted)] font-mono">
-                        ID: {leadToDelete.id} &bull; Received: {new Date(leadToDelete.createdAt).toLocaleDateString()}
+                        ID: {leadToDelete.id} &bull; Received:{" "}
+                        {new Date(leadToDelete.createdAt).toLocaleDateString()}
                       </div>
                     </div>
 
@@ -4693,13 +5287,394 @@ export default function AdminPage() {
                 </div>
               )}
 
+              {/* ── CREATE CONSULTATION TIME SLOT MODAL ── */}
+              {isCreateSlotModalOpen && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-[var(--adm-card-border)] max-h-[90vh] overflow-y-auto font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Calendar Availability Management
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Create Consultation Time Slot
+                        </h3>
+                        <p className="text-xs text-[var(--adm-text-muted)] mt-0.5">
+                          Published slots appear immediately on the public booking calendar (/calendar).
+                        </p>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setIsCreateSlotModalOpen(false)}
+                        title="Close slot creation dialog"
+                      />
+                    </div>
+
+                    {/* Mode Switcher */}
+                    <div className="flex p-1 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("single")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "single"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        Single Time Slot
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("batch")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "batch"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        ⚡ Batch Day Generator
+                      </button>
+                    </div>
+
+                    {slotCreateMode === "single" ? (
+                      <div className="space-y-4 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Consultation Date
+                            </label>
+                            <input
+                              type="date"
+                              value={newSlotDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setNewSlotDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Time
+                            </label>
+                            <input
+                              type="time"
+                              value={newSlotTime}
+                              onChange={(e) => setNewSlotTime(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Duration
+                            </label>
+                            <select
+                              value={newSlotDuration}
+                              onChange={(e) => setNewSlotDuration(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes (Standard)</option>
+                              <option value={45}>45 Minutes (Extended)</option>
+                              <option value={60}>60 Minutes (Full Hour)</option>
+                              <option value={90}>90 Minutes (Executive Review)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={newSlotTimezone}
+                              onChange={(e) => setNewSlotTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">Coordinated Universal Time (UTC)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Live Slot Summary Preview */}
+                        <div className="p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl space-y-1">
+                          <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
+                            <span>✓</span>
+                            <span>Live Slot Preview</span>
+                          </div>
+                          <div className="text-xs text-[var(--adm-text-primary)] font-medium">
+                            {new Date(newSlotDate + "T12:00:00").toLocaleDateString(undefined, {
+                              weekday: "long",
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            })}{" "}
+                            &bull; <strong>{newSlotTime}</strong> ({newSlotDuration} min) {newSlotTimezone}
+                          </div>
+                          <div className="text-[0.68rem] text-[var(--adm-text-muted)]">
+                            Will be created with status <strong className="text-emerald-600 dark:text-emerald-400">is_available = true</strong>.
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateSingleSlot}
+                            disabled={isCreatingSlot || !newSlotDate || !newSlotTime}
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Publishing Slot...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>✓</span>
+                                <span>Publish Slot to Calendar</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4 text-xs">
+                        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-800 dark:text-amber-300 text-xs leading-relaxed">
+                          ⚡ <strong>Batch Generator:</strong> Generates consecutive availability slots across your chosen business hours, automatically skipping lunch break.
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Target Business Date
+                            </label>
+                            <input
+                              type="date"
+                              value={batchDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setBatchDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={batchTimezone}
+                              onChange={(e) => setBatchTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">UTC</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Hour
+                            </label>
+                            <select
+                              value={batchStartHour}
+                              onChange={(e) => setBatchStartHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[7, 8, 9, 10, 11].map((h) => (
+                                <option key={h} value={h}>
+                                  {h}:00 AM
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              End Hour
+                            </label>
+                            <select
+                              value={batchEndHour}
+                              onChange={(e) => setBatchEndHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[15, 16, 17, 18, 19, 20].map((h) => (
+                                <option key={h} value={h}>
+                                  {h > 12 ? h - 12 : h}:00 {h >= 12 ? "PM" : "AM"}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Slot Interval
+                            </label>
+                            <select
+                              value={batchInterval}
+                              onChange={(e) => setBatchInterval(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes</option>
+                              <option value={45}>45 Minutes</option>
+                              <option value={60}>60 Minutes</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <input
+                            type="checkbox"
+                            id="batch-skip-lunch"
+                            checked={batchSkipLunch}
+                            onChange={(e) => setBatchSkipLunch(e.target.checked)}
+                            className="w-4 h-4 rounded text-emerald-600 cursor-pointer"
+                          />
+                          <label htmlFor="batch-skip-lunch" className="text-xs text-[var(--adm-text-primary)] cursor-pointer select-none">
+                            Skip lunch hour (12:00 PM &ndash; 1:00 PM)
+                          </label>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateBatchSlots}
+                            disabled={isCreatingSlot || !batchDate}
+                            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Generating Slots...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>⚡</span>
+                                <span>Generate &amp; Publish All Slots</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── MANAGE UNBOOKED AVAILABILITY SLOT MODAL ── */}
+              {selectedSlotForManage && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-[var(--adm-card-border)] font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Live Slot Inventory
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Consultation Availability Slot
+                        </h3>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setSelectedSlotForManage(null)}
+                        title="Close slot dialog"
+                      />
+                    </div>
+
+                    <div className="p-4 bg-[var(--adm-card-subtle)] rounded-xl border border-[var(--adm-card-border)] space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Status:</span>
+                        <span className="px-2 py-0.5 rounded-full font-bold text-[0.7rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          {selectedSlotForManage.is_available ? "OPEN FOR CLIENT BOOKING" : "RESERVED"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Date:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)]">
+                          {new Date(selectedSlotForManage.start_time).toLocaleDateString(undefined, {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Window:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)] font-mono">
+                          {new Date(selectedSlotForManage.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} &ndash;{" "}
+                          {new Date(selectedSlotForManage.end_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ({selectedSlotForManage.timezone || "EST"})
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-[var(--adm-card-border)] text-[0.68rem] text-[var(--adm-text-muted)] font-mono">
+                        <span>Database ID:</span>
+                        <span className="truncate max-w-[180px]">{selectedSlotForManage.id}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-[var(--adm-text-muted)] leading-relaxed">
+                      Clients viewing your public consultation desk at <a href="/calendar" target="_blank" rel="noreferrer" className="text-[var(--primary)] underline font-semibold">/calendar</a> can select this slot to schedule an appointment.
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--adm-card-border)]">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSlot(selectedSlotForManage.id)}
+                        className="px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
+                      >
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        <span>Delete Slot</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlotForManage(null)}
+                        className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* ── LEAD STATUS CHANGE CONFIRMATION MODAL ── */}
               {leadToModifyStatus && (
                 <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
                   <div className="bg-[var(--adm-card)] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[var(--adm-card-border)] space-y-4 animate-scale-up">
                     <div className="flex items-start gap-3.5">
                       <div className="w-10 h-10 rounded-xl bg-[rgba(26,86,196,0.12)] border border-[rgba(26,86,196,0.3)] text-[var(--secondary)] flex items-center justify-center shrink-0">
-                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg
+                          className="w-5 h-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       </div>
@@ -4708,7 +5683,8 @@ export default function AdminPage() {
                           Confirm Status Modification
                         </h3>
                         <p className="text-xs text-[var(--adm-text-muted)] mt-1 leading-relaxed">
-                          Update the operational review status for this transmission.
+                          Update the operational review status for this
+                          transmission.
                         </p>
                       </div>
                     </div>
@@ -4716,13 +5692,18 @@ export default function AdminPage() {
                     {/* Target Status Diff Box */}
                     <div className="p-3.5 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl text-xs space-y-2">
                       <div className="font-bold text-[var(--adm-text-primary)]">
-                        {leadToModifyStatus.lead.name || leadToModifyStatus.lead.contactName || "Client"}
+                        {leadToModifyStatus.lead.name ||
+                          leadToModifyStatus.lead.contactName ||
+                          "Client"}
                       </div>
                       <div className="flex items-center gap-2 font-[family-name:var(--font-space-grotesk)]">
                         <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase bg-slate-500/10 text-[var(--adm-text-muted)] border border-slate-500/20">
-                          {leadToModifyStatus.lead.status?.toUpperCase() || "NEW"}
+                          {leadToModifyStatus.lead.status?.toUpperCase() ||
+                            "NEW"}
                         </span>
-                        <span className="text-sm font-bold text-[var(--primary)]">&rarr;</span>
+                        <span className="text-sm font-bold text-[var(--primary)]">
+                          &rarr;
+                        </span>
                         <span
                           className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase border ${
                             leadToModifyStatus.newStatus === "new"
@@ -4769,6 +5750,379 @@ export default function AdminPage() {
                   </div>
                 </div>
               )}
+
+              {/* ── CREATE CONSULTATION TIME SLOT MODAL ── */}
+              {isCreateSlotModalOpen && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-[var(--adm-card-border)] max-h-[90vh] overflow-y-auto font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Calendar Availability Management
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Create Consultation Time Slot
+                        </h3>
+                        <p className="text-xs text-[var(--adm-text-muted)] mt-0.5">
+                          Published slots appear immediately on the public booking calendar (/calendar).
+                        </p>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setIsCreateSlotModalOpen(false)}
+                        title="Close slot creation dialog"
+                      />
+                    </div>
+
+                    {/* Mode Switcher */}
+                    <div className="flex p-1 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("single")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "single"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        Single Time Slot
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("batch")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "batch"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        ⚡ Batch Day Generator
+                      </button>
+                    </div>
+
+                    {slotCreateMode === "single" ? (
+                      <div className="space-y-4 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Consultation Date
+                            </label>
+                            <input
+                              type="date"
+                              value={newSlotDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setNewSlotDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Time
+                            </label>
+                            <input
+                              type="time"
+                              value={newSlotTime}
+                              onChange={(e) => setNewSlotTime(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Duration
+                            </label>
+                            <select
+                              value={newSlotDuration}
+                              onChange={(e) => setNewSlotDuration(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes (Standard)</option>
+                              <option value={45}>45 Minutes (Extended)</option>
+                              <option value={60}>60 Minutes (Full Hour)</option>
+                              <option value={90}>90 Minutes (Executive Review)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={newSlotTimezone}
+                              onChange={(e) => setNewSlotTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">Coordinated Universal Time (UTC)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Live Slot Summary Preview */}
+                        <div className="p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl space-y-1">
+                          <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
+                            <span>✓</span>
+                            <span>Live Slot Preview</span>
+                          </div>
+                          <div className="text-xs text-[var(--adm-text-primary)] font-medium">
+                            {new Date(newSlotDate + "T12:00:00").toLocaleDateString(undefined, {
+                              weekday: "long",
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            })}{" "}
+                            &bull; <strong>{newSlotTime}</strong> ({newSlotDuration} min) {newSlotTimezone}
+                          </div>
+                          <div className="text-[0.68rem] text-[var(--adm-text-muted)]">
+                            Will be created with status <strong className="text-emerald-600 dark:text-emerald-400">is_available = true</strong>.
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateSingleSlot}
+                            disabled={isCreatingSlot || !newSlotDate || !newSlotTime}
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Publishing Slot...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>✓</span>
+                                <span>Publish Slot to Calendar</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4 text-xs">
+                        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-800 dark:text-amber-300 text-xs leading-relaxed">
+                          ⚡ <strong>Batch Generator:</strong> Generates consecutive availability slots across your chosen business hours, automatically skipping lunch break.
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Target Business Date
+                            </label>
+                            <input
+                              type="date"
+                              value={batchDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setBatchDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={batchTimezone}
+                              onChange={(e) => setBatchTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">UTC</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Hour
+                            </label>
+                            <select
+                              value={batchStartHour}
+                              onChange={(e) => setBatchStartHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[7, 8, 9, 10, 11].map((h) => (
+                                <option key={h} value={h}>
+                                  {h}:00 AM
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              End Hour
+                            </label>
+                            <select
+                              value={batchEndHour}
+                              onChange={(e) => setBatchEndHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[15, 16, 17, 18, 19, 20].map((h) => (
+                                <option key={h} value={h}>
+                                  {h > 12 ? h - 12 : h}:00 {h >= 12 ? "PM" : "AM"}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Slot Interval
+                            </label>
+                            <select
+                              value={batchInterval}
+                              onChange={(e) => setBatchInterval(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes</option>
+                              <option value={45}>45 Minutes</option>
+                              <option value={60}>60 Minutes</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <input
+                            type="checkbox"
+                            id="batch-skip-lunch"
+                            checked={batchSkipLunch}
+                            onChange={(e) => setBatchSkipLunch(e.target.checked)}
+                            className="w-4 h-4 rounded text-emerald-600 cursor-pointer"
+                          />
+                          <label htmlFor="batch-skip-lunch" className="text-xs text-[var(--adm-text-primary)] cursor-pointer select-none">
+                            Skip lunch hour (12:00 PM &ndash; 1:00 PM)
+                          </label>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateBatchSlots}
+                            disabled={isCreatingSlot || !batchDate}
+                            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Generating Slots...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>⚡</span>
+                                <span>Generate &amp; Publish All Slots</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── MANAGE UNBOOKED AVAILABILITY SLOT MODAL ── */}
+              {selectedSlotForManage && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-[var(--adm-card-border)] font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Live Slot Inventory
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Consultation Availability Slot
+                        </h3>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setSelectedSlotForManage(null)}
+                        title="Close slot dialog"
+                      />
+                    </div>
+
+                    <div className="p-4 bg-[var(--adm-card-subtle)] rounded-xl border border-[var(--adm-card-border)] space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Status:</span>
+                        <span className="px-2 py-0.5 rounded-full font-bold text-[0.7rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          {selectedSlotForManage.is_available ? "OPEN FOR CLIENT BOOKING" : "RESERVED"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Date:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)]">
+                          {new Date(selectedSlotForManage.start_time).toLocaleDateString(undefined, {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Window:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)] font-mono">
+                          {new Date(selectedSlotForManage.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} &ndash;{" "}
+                          {new Date(selectedSlotForManage.end_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ({selectedSlotForManage.timezone || "EST"})
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-[var(--adm-card-border)] text-[0.68rem] text-[var(--adm-text-muted)] font-mono">
+                        <span>Database ID:</span>
+                        <span className="truncate max-w-[180px]">{selectedSlotForManage.id}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-[var(--adm-text-muted)] leading-relaxed">
+                      Clients viewing your public consultation desk at <a href="/calendar" target="_blank" rel="noreferrer" className="text-[var(--primary)] underline font-semibold">/calendar</a> can select this slot to schedule an appointment.
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--adm-card-border)]">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSlot(selectedSlotForManage.id)}
+                        className="px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
+                      >
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        <span>Delete Slot</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlotForManage(null)}
+                        className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -4784,12 +6138,51 @@ export default function AdminPage() {
                     Live Video Consultation &amp; Calendar Desk
                   </h3>
                   <p className="text-xs text-[var(--adm-text-muted)] mt-1 max-w-xl">
-                    Manage client bookings, dispatch direct Google Meet video room bridges, and review scheduled consultation windows in real time.
+                    Manage client bookings, dispatch direct Google Meet video
+                    room bridges, and review scheduled consultation windows in
+                    real time.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 font-[family-name:var(--font-space-grotesk)]">
+                <div className="flex flex-wrap items-center gap-2 font-[family-name:var(--font-space-grotesk)]">
                   <button
-                    onClick={handleInspectSlots}
+                    type="button"
+                    onClick={() => {
+                      setSlotCreateMode("single");
+                      setIsCreateSlotModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 font-[family-name:var(--font-space-grotesk)]"
+                    title="Create a custom availability slot for the consultation calendar"
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>+ Create Time Slot</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSlotCreateMode("batch");
+                      setIsCreateSlotModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] font-semibold rounded-xl text-xs transition-all cursor-pointer font-[family-name:var(--font-space-grotesk)]"
+                    title="Generate a full business day of 30-min slots"
+                  >
+                    <span>⚡</span>
+                    <span>Batch Day Generator</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDeduplicateSlots}
+                    disabled={isLoadingSlots}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] font-semibold rounded-xl text-xs transition-all cursor-pointer font-[family-name:var(--font-space-grotesk)]"
+                    title="Scan database and remove all duplicate slots"
+                  >
+                    <span>🧹</span>
+                    <span>Clean Duplicates</span>
+                  </button>
+                  <button
+                    onClick={() => handleInspectSlots(false)}
                     disabled={isLoadingSlots}
                     className="inline-flex items-center gap-2 px-3.5 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] hover:border-[var(--primary)] hover:text-[var(--primary)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] font-semibold rounded-xl text-xs transition-all cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 group font-[family-name:var(--font-space-grotesk)]"
                   >
@@ -4809,7 +6202,11 @@ export default function AdminPage() {
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                       </svg>
                     )}
-                    <span>{isLoadingSlots ? "Querying Slots..." : "Inspect Live Slots"}</span>
+                    <span>
+                      {isLoadingSlots
+                        ? "Querying Slots..."
+                        : "Inspect Live Slots"}
+                    </span>
                   </button>
                   <button
                     onClick={handleTriggerCalendarSync}
@@ -4831,7 +6228,11 @@ export default function AdminPage() {
                         <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
                       </svg>
                     )}
-                    <span>{isSyncingCalendar ? "Syncing..." : "Sync Calendars Real-Time"}</span>
+                    <span>
+                      {isSyncingCalendar
+                        ? "Syncing..."
+                        : "Sync Calendars Real-Time"}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -4856,10 +6257,12 @@ export default function AdminPage() {
                     <div>
                       <h3 className="text-sm font-bold text-[var(--adm-text-primary)] font-[family-name:var(--font-space-grotesk)] flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        Live Consultation Slots Inventory ({liveSlotsList.length} slots)
+                        Live Consultation Slots Inventory (
+                        {liveSlotsList.length} slots)
                       </h3>
                       <p className="text-xs text-[var(--adm-text-muted)] mt-0.5">
-                        Click on <strong>any booking slot</strong> to view full details, reserve, or join the meeting room.
+                        Click on <strong>any booking slot</strong> to view full
+                        details, reserve, or join the meeting room.
                       </p>
                     </div>
                     <button
@@ -4913,7 +6316,11 @@ export default function AdminPage() {
                               })}
                             </div>
                             <div className="text-[0.65rem] text-[var(--adm-text-muted)] mt-0.5 font-mono">
-                              {slot.timezone || "EST"} &bull; {end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              {slot.timezone || "EST"} &bull;{" "}
+                              {end.toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
                             </div>
                           </button>
                         );
@@ -4925,14 +6332,36 @@ export default function AdminPage() {
 
               {/* Booked Consultations List */}
               <div className="bg-[var(--adm-card)] border border-[var(--adm-card-border)] rounded-2xl shadow-xs overflow-hidden">
-                <div className="p-6 pb-4">
-                  <h3 className="text-sm font-bold text-[var(--adm-text-primary)] font-[family-name:var(--font-space-grotesk)] flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[var(--primary)]"></span>
-                    Scheduled Consultations ({combinedBookings.length})
-                  </h3>
-                  <p className="text-xs text-[var(--adm-text-muted)] mt-1">
-                    Click any slot card or details button to confirm, join video meeting, or send a delay notice to the client.
-                  </p>
+                <div className="p-6 pb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--adm-text-primary)] font-[family-name:var(--font-space-grotesk)] flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+                      Scheduled Consultations ({combinedBookings.length})
+                    </h3>
+                    <p className="text-xs text-[var(--adm-text-muted)] mt-1">
+                      Click any slot card or details button to confirm, join
+                      video meeting, or send a delay notice to the client.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePurgeStaleBookings}
+                      className="px-3 py-1.5 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] hover:border-[var(--primary)] text-[var(--adm-text-primary)] rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                      title="Clear local browser storage cache and sync purely with Supabase"
+                    >
+                      <span>🧹</span>
+                      <span>Purge Stale Local Cache</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fetchSupabaseBookings()}
+                      className="px-3 py-1.5 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] hover:border-[var(--primary)] text-[var(--adm-text-primary)] rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>🔄</span>
+                      <span>Refresh</span>
+                    </button>
+                  </div>
                 </div>
 
                 {combinedBookings.length === 0 ? (
@@ -4948,7 +6377,9 @@ export default function AdminPage() {
                           <th className="py-3 px-4">Client Name</th>
                           <th className="py-3 px-4">Organization</th>
                           <th className="py-3 px-4">Scope</th>
-                          <th className="py-3 px-4">Scheduled Slot (Clickable)</th>
+                          <th className="py-3 px-4">
+                            Scheduled Slot (Clickable)
+                          </th>
                           <th className="py-3 px-4">Status</th>
                           <th className="py-3 px-4 text-right">Actions</th>
                         </tr>
@@ -5022,7 +6453,9 @@ export default function AdminPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleConfirmBooking(b)}
-                                  disabled={isUpdatingBooking || isSendingMeetInvite}
+                                  disabled={
+                                    isUpdatingBooking || isSendingMeetInvite
+                                  }
                                   className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-all shadow-xs active:scale-95 disabled:opacity-50"
                                   title="Confirm Consultation & Send Google Meet Link to Client"
                                 >
@@ -5088,7 +6521,9 @@ export default function AdminPage() {
                           consultations
                         </span>
                         <div className="flex items-center gap-1.5 ml-3">
-                          <span className="text-[var(--adm-text-muted)]">Per page:</span>
+                          <span className="text-[var(--adm-text-muted)]">
+                            Per page:
+                          </span>
                           <select
                             value={bookingPageSize}
                             onChange={(e) => {
@@ -5117,7 +6552,9 @@ export default function AdminPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setBookingCurrentPage((p) => Math.max(1, p - 1))}
+                          onClick={() =>
+                            setBookingCurrentPage((p) => Math.max(1, p - 1))
+                          }
                           disabled={bookingCurrentPage === 1}
                           className="px-2.5 py-1 rounded-lg border border-[var(--adm-card-border)] bg-[var(--adm-card)] text-[var(--adm-text-primary)] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--adm-card-subtle)] cursor-pointer transition-colors"
                           title="Previous page"
@@ -5125,7 +6562,10 @@ export default function AdminPage() {
                           ‹ Prev
                         </button>
 
-                        {getPaginationRange(bookingCurrentPage, totalBookingPages).map((p, idx) => (
+                        {getPaginationRange(
+                          bookingCurrentPage,
+                          totalBookingPages,
+                        ).map((p, idx) => (
                           <button
                             key={idx}
                             type="button"
@@ -5142,7 +6582,11 @@ export default function AdminPage() {
 
                         <button
                           type="button"
-                          onClick={() => setBookingCurrentPage((p) => Math.min(totalBookingPages, p + 1))}
+                          onClick={() =>
+                            setBookingCurrentPage((p) =>
+                              Math.min(totalBookingPages, p + 1),
+                            )
+                          }
                           disabled={bookingCurrentPage >= totalBookingPages}
                           className="px-2.5 py-1 rounded-lg border border-[var(--adm-card-border)] bg-[var(--adm-card)] text-[var(--adm-text-primary)] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--adm-card-subtle)] cursor-pointer transition-colors"
                           title="Next page"
@@ -5151,7 +6595,9 @@ export default function AdminPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setBookingCurrentPage(totalBookingPages)}
+                          onClick={() =>
+                            setBookingCurrentPage(totalBookingPages)
+                          }
                           disabled={bookingCurrentPage >= totalBookingPages}
                           className="px-2.5 py-1 rounded-lg border border-[var(--adm-card-border)] bg-[var(--adm-card)] text-[var(--adm-text-primary)] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--adm-card-subtle)] cursor-pointer transition-colors"
                           title="Last page"
@@ -5192,7 +6638,8 @@ export default function AdminPage() {
                           {selectedBooking.full_name}
                         </h2>
                         <div className="text-xs text-[var(--adm-text-muted)] font-mono">
-                          ID: {selectedBooking.id} &bull; Source: {selectedBooking.source}
+                          ID: {selectedBooking.id} &bull; Source:{" "}
+                          {selectedBooking.source}
                         </div>
                       </div>
                       <AdminModalCloseButton
@@ -5209,7 +6656,9 @@ export default function AdminPage() {
                           Executive Consultation Video Bridge
                         </div>
                         <div className="text-xs text-[var(--adm-text-muted)] mt-0.5 font-mono">
-                          Slot: {selectedBooking.slot_date} &bull; {selectedBooking.slot_time} ({selectedBooking.timezone})
+                          Slot: {selectedBooking.slot_date} &bull;{" "}
+                          {selectedBooking.slot_time} (
+                          {selectedBooking.timezone})
                         </div>
                       </div>
                       <button
@@ -5232,7 +6681,9 @@ export default function AdminPage() {
                           </span>
                         </div>
                         <span className="text-[0.72rem] text-amber-700 dark:text-amber-300">
-                          Verify meeting time and click &ldquo;Confirm &amp; Send Meet Link&rdquo; to officially confirm and email the client.
+                          Verify meeting time and click &ldquo;Confirm &amp;
+                          Send Meet Link&rdquo; to officially confirm and email
+                          the client.
                         </span>
                       </div>
                     ) : (
@@ -5244,7 +6695,8 @@ export default function AdminPage() {
                           </span>
                         </div>
                         <span className="text-[0.72rem] text-emerald-700 dark:text-emerald-300">
-                          Google Meet room bridge active &amp; sent to {selectedBooking.email}.
+                          Google Meet room bridge active &amp; sent to{" "}
+                          {selectedBooking.email}.
                         </span>
                       </div>
                     )}
@@ -5252,7 +6704,9 @@ export default function AdminPage() {
                     {/* Details Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-[var(--adm-card-subtle)] p-4 rounded-xl border border-[var(--adm-card-border)]">
                       <div>
-                        <span className="text-[var(--adm-text-muted)] block">Email</span>
+                        <span className="text-[var(--adm-text-muted)] block">
+                          Email
+                        </span>
                         <a
                           href={`mailto:${selectedBooking.email}`}
                           className="font-semibold text-[var(--primary)] hover:underline break-all"
@@ -5261,7 +6715,9 @@ export default function AdminPage() {
                         </a>
                       </div>
                       <div>
-                        <span className="text-[var(--adm-text-muted)] block">Phone</span>
+                        <span className="text-[var(--adm-text-muted)] block">
+                          Phone
+                        </span>
                         <a
                           href={`tel:${selectedBooking.phone}`}
                           className="font-semibold text-[var(--adm-text-primary)] hover:underline"
@@ -5270,73 +6726,95 @@ export default function AdminPage() {
                         </a>
                       </div>
                       <div>
-                        <span className="text-[var(--adm-text-muted)] block">Company</span>
+                        <span className="text-[var(--adm-text-muted)] block">
+                          Company
+                        </span>
                         <span className="font-semibold text-[var(--adm-text-primary)]">
                           {selectedBooking.company || "N/A"}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[var(--adm-text-muted)] block">Scheduled Date</span>
+                        <span className="text-[var(--adm-text-muted)] block">
+                          Scheduled Date
+                        </span>
                         <span className="font-semibold text-[var(--adm-text-primary)]">
                           {selectedBooking.slot_date}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[var(--adm-text-muted)] block">Scheduled Time</span>
+                        <span className="text-[var(--adm-text-muted)] block">
+                          Scheduled Time
+                        </span>
                         <span className="font-semibold text-[var(--adm-text-primary)]">
-                          {selectedBooking.slot_time} ({selectedBooking.timezone})
+                          {selectedBooking.slot_time} (
+                          {selectedBooking.timezone})
                         </span>
                       </div>
                       <div>
-                        <span className="text-[var(--adm-text-muted)] block">Created At</span>
+                        <span className="text-[var(--adm-text-muted)] block">
+                          Created At
+                        </span>
                         <span className="font-semibold text-[var(--adm-text-primary)] font-mono text-[0.7rem]">
-                          {selectedBooking.created_at ? new Date(selectedBooking.created_at).toLocaleString() : "N/A"}
+                          {selectedBooking.created_at
+                            ? new Date(
+                                selectedBooking.created_at,
+                              ).toLocaleString()
+                            : "N/A"}
                         </span>
                       </div>
                     </div>
 
                     {/* Meeting Link Configurator */}
-                    <div className="space-y-2.5 p-4 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl">
-                      <div className="flex items-center justify-between">
+                    <div className="space-y-3 p-4 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <label className="text-xs font-bold text-[var(--adm-text-primary)] uppercase tracking-wider font-[family-name:var(--font-space-grotesk)] flex items-center gap-1.5">
                           <span className="text-base">🎥</span>
-                          <span>Google Meet Video Room Bridge</span>
+                          <span>Google Meet Consultation Room Bridge</span>
                         </label>
-                        <span className="text-[0.68rem] text-[var(--primary)] font-semibold font-mono">
-                          Google Client / Meet Ready
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href="https://meet.google.com/new"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1 text-[0.68rem] bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-lg font-semibold transition-all inline-flex items-center gap-1 font-mono"
+                            title="Open Google Meet in a new tab to create a new room"
+                          >
+                            <span>+</span>
+                            <span>Create Google Meet</span>
+                            <span>↗</span>
+                          </a>
+                        </div>
                       </div>
                       <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="url"
                           value={customMeetingUrl}
                           onChange={(e) => setCustomMeetingUrl(e.target.value)}
-                          placeholder="e.g. https://meet.google.com/xxx-yyyy-zzz (or leave blank to auto-create via Google Calendar)"
+                          placeholder="https://meet.google.com/xxx-yyyy-zzz"
                           className="flex-1 bg-[var(--adm-card)] border border-[var(--adm-card-border)] rounded-xl px-3.5 py-2.5 text-xs font-mono text-[var(--adm-text-primary)] outline-none focus:border-[var(--primary)] shadow-xs"
                         />
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
-                            onClick={() => handleSaveMeetingUrl(selectedBooking.id, customMeetingUrl)}
+                            onClick={() =>
+                              handleSaveMeetingUrl(
+                                selectedBooking.id,
+                                customMeetingUrl,
+                              )
+                            }
                             disabled={isUpdatingBooking}
                             className="px-3 py-2 bg-[var(--adm-card)] hover:bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] hover:border-[var(--primary)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer font-[family-name:var(--font-space-grotesk)] disabled:opacity-50"
                           >
                             Save
                           </button>
-                          {customMeetingUrl && (
-                            <button
-                              type="button"
-                              onClick={() => window.open(customMeetingUrl, "_blank")}
-                              className="px-3 py-2 bg-emerald-600/10 hover:bg-emerald-600 hover:text-white border border-emerald-600/25 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1"
-                              title="Test this room link"
-                            >
-                              <span>🎥</span>
-                              <span>Test Room</span>
-                            </button>
-                          )}
                           <button
                             type="button"
-                            onClick={() => handleEmailMeetingLink(selectedBooking, customMeetingUrl)}
+                            onClick={() =>
+                              handleEmailMeetingLink(
+                                selectedBooking,
+                                customMeetingUrl,
+                              )
+                            }
                             disabled={isSendingMeetInvite || isUpdatingBooking}
                             className="px-4 py-2 bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer font-[family-name:var(--font-space-grotesk)] shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5"
                           >
@@ -5355,7 +6833,11 @@ export default function AdminPage() {
                         </div>
                       </div>
                       <div className="text-[0.7rem] text-[var(--adm-text-muted)] flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--adm-card-border)]/50">
-                        <span>Clicking &ldquo;Email Meet Link to Client&rdquo; delivers the direct Google Meet video bridge directly into the client&rsquo;s inbox.</span>
+                        <span>
+                          Clicking &ldquo;Email Meet Link to Client&rdquo;
+                          delivers the direct Google Meet video bridge directly
+                          into the client&rsquo;s inbox.
+                        </span>
                         <div className="flex items-center gap-2">
                           <a
                             href="https://meet.google.com/new"
@@ -5374,9 +6856,13 @@ export default function AdminPage() {
                       <label className="text-xs font-bold text-[var(--adm-text-primary)] uppercase tracking-wider font-[family-name:var(--font-space-grotesk)] flex items-center justify-between">
                         <span className="flex items-center gap-1.5">
                           <span>💬</span>
-                          <span>Admin Message / Note for Client (Optional)</span>
+                          <span>
+                            Admin Message / Note for Client (Optional)
+                          </span>
                         </span>
-                        <span className="text-[0.68rem] text-[var(--adm-text-muted)] lowercase font-mono">included in confirmation email</span>
+                        <span className="text-[0.68rem] text-[var(--adm-text-muted)] lowercase font-mono">
+                          included in confirmation email
+                        </span>
                       </label>
                       <input
                         type="text"
@@ -5403,7 +6889,10 @@ export default function AdminPage() {
                     {selectedBooking.delay_minutes > 0 && (
                       <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-700 dark:text-amber-300 space-y-1">
                         <div className="font-bold flex items-center gap-1.5 font-[family-name:var(--font-space-grotesk)]">
-                          <span>⏳ Delay Notice Active: +{selectedBooking.delay_minutes} Minutes</span>
+                          <span>
+                            ⏳ Delay Notice Active: +
+                            {selectedBooking.delay_minutes} Minutes
+                          </span>
                         </div>
                         {selectedBooking.delay_message && (
                           <div className="italic text-[0.72rem] text-amber-800 dark:text-amber-200">
@@ -5419,7 +6908,9 @@ export default function AdminPage() {
                         {selectedBooking.status !== "confirmed" ? (
                           <button
                             type="button"
-                            onClick={() => handleConfirmBooking(selectedBooking)}
+                            onClick={() =>
+                              handleConfirmBooking(selectedBooking)
+                            }
                             disabled={isUpdatingBooking || isSendingMeetInvite}
                             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
                           >
@@ -5438,7 +6929,12 @@ export default function AdminPage() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => handleEmailMeetingLink(selectedBooking, customMeetingUrl)}
+                            onClick={() =>
+                              handleEmailMeetingLink(
+                                selectedBooking,
+                                customMeetingUrl,
+                              )
+                            }
                             disabled={isSendingMeetInvite || isUpdatingBooking}
                             className="px-4 py-2 bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
                           >
@@ -5468,7 +6964,9 @@ export default function AdminPage() {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => handleDeleteBooking(selectedBooking.id)}
+                          onClick={() =>
+                            handleDeleteBooking(selectedBooking.id)
+                          }
                           disabled={isUpdatingBooking}
                           className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
                         >
@@ -5507,9 +7005,13 @@ export default function AdminPage() {
                     </div>
 
                     <div className="p-3.5 bg-[var(--adm-card-subtle)] rounded-xl border border-[var(--adm-card-border)] text-xs text-[var(--adm-text-primary)]">
-                      <div>Client: <strong>{selectedBooking.full_name}</strong> ({selectedBooking.email})</div>
+                      <div>
+                        Client: <strong>{selectedBooking.full_name}</strong> (
+                        {selectedBooking.email})
+                      </div>
                       <div className="text-[var(--adm-text-muted)] mt-0.5 font-mono">
-                        Scheduled: {selectedBooking.slot_date} &bull; {selectedBooking.slot_time} ({selectedBooking.timezone})
+                        Scheduled: {selectedBooking.slot_date} &bull;{" "}
+                        {selectedBooking.slot_time} ({selectedBooking.timezone})
                       </div>
                     </div>
 
@@ -5557,7 +7059,13 @@ export default function AdminPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleApplyDelay(selectedBooking, delayMinutes, delayReason)}
+                        onClick={() =>
+                          handleApplyDelay(
+                            selectedBooking,
+                            delayMinutes,
+                            delayReason,
+                          )
+                        }
                         disabled={isUpdatingBooking}
                         className="w-full sm:w-auto px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-amber-500 text-amber-600 dark:text-amber-400 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50"
                       >
@@ -5565,12 +7073,391 @@ export default function AdminPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleSendDelayEmail(selectedBooking, delayMinutes, delayReason)}
+                        onClick={() =>
+                          handleSendDelayEmail(
+                            selectedBooking,
+                            delayMinutes,
+                            delayReason,
+                          )
+                        }
                         disabled={isUpdatingBooking}
                         className="w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-amber-500/20 disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
                       >
                         <span>✉</span>
                         <span>Send Email to Client (+{delayMinutes}m)</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ── CREATE CONSULTATION TIME SLOT MODAL ── */}
+              {isCreateSlotModalOpen && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-[var(--adm-card-border)] max-h-[90vh] overflow-y-auto font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Calendar Availability Management
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Create Consultation Time Slot
+                        </h3>
+                        <p className="text-xs text-[var(--adm-text-muted)] mt-0.5">
+                          Published slots appear immediately on the public booking calendar (/calendar).
+                        </p>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setIsCreateSlotModalOpen(false)}
+                        title="Close slot creation dialog"
+                      />
+                    </div>
+
+                    {/* Mode Switcher */}
+                    <div className="flex p-1 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("single")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "single"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        Single Time Slot
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("batch")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "batch"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        ⚡ Batch Day Generator
+                      </button>
+                    </div>
+
+                    {slotCreateMode === "single" ? (
+                      <div className="space-y-4 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Consultation Date
+                            </label>
+                            <input
+                              type="date"
+                              value={newSlotDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setNewSlotDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Time
+                            </label>
+                            <input
+                              type="time"
+                              value={newSlotTime}
+                              onChange={(e) => setNewSlotTime(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Duration
+                            </label>
+                            <select
+                              value={newSlotDuration}
+                              onChange={(e) => setNewSlotDuration(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes (Standard)</option>
+                              <option value={45}>45 Minutes (Extended)</option>
+                              <option value={60}>60 Minutes (Full Hour)</option>
+                              <option value={90}>90 Minutes (Executive Review)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={newSlotTimezone}
+                              onChange={(e) => setNewSlotTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">Coordinated Universal Time (UTC)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Live Slot Summary Preview */}
+                        <div className="p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl space-y-1">
+                          <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
+                            <span>✓</span>
+                            <span>Live Slot Preview</span>
+                          </div>
+                          <div className="text-xs text-[var(--adm-text-primary)] font-medium">
+                            {new Date(newSlotDate + "T12:00:00").toLocaleDateString(undefined, {
+                              weekday: "long",
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            })}{" "}
+                            &bull; <strong>{newSlotTime}</strong> ({newSlotDuration} min) {newSlotTimezone}
+                          </div>
+                          <div className="text-[0.68rem] text-[var(--adm-text-muted)]">
+                            Will be created with status <strong className="text-emerald-600 dark:text-emerald-400">is_available = true</strong>.
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateSingleSlot}
+                            disabled={isCreatingSlot || !newSlotDate || !newSlotTime}
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Publishing Slot...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>✓</span>
+                                <span>Publish Slot to Calendar</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4 text-xs">
+                        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-800 dark:text-amber-300 text-xs leading-relaxed">
+                          ⚡ <strong>Batch Generator:</strong> Generates consecutive availability slots across your chosen business hours, automatically skipping lunch break.
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Target Business Date
+                            </label>
+                            <input
+                              type="date"
+                              value={batchDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setBatchDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={batchTimezone}
+                              onChange={(e) => setBatchTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">UTC</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Hour
+                            </label>
+                            <select
+                              value={batchStartHour}
+                              onChange={(e) => setBatchStartHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[7, 8, 9, 10, 11].map((h) => (
+                                <option key={h} value={h}>
+                                  {h}:00 AM
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              End Hour
+                            </label>
+                            <select
+                              value={batchEndHour}
+                              onChange={(e) => setBatchEndHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[15, 16, 17, 18, 19, 20].map((h) => (
+                                <option key={h} value={h}>
+                                  {h > 12 ? h - 12 : h}:00 {h >= 12 ? "PM" : "AM"}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Slot Interval
+                            </label>
+                            <select
+                              value={batchInterval}
+                              onChange={(e) => setBatchInterval(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes</option>
+                              <option value={45}>45 Minutes</option>
+                              <option value={60}>60 Minutes</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <input
+                            type="checkbox"
+                            id="batch-skip-lunch"
+                            checked={batchSkipLunch}
+                            onChange={(e) => setBatchSkipLunch(e.target.checked)}
+                            className="w-4 h-4 rounded text-emerald-600 cursor-pointer"
+                          />
+                          <label htmlFor="batch-skip-lunch" className="text-xs text-[var(--adm-text-primary)] cursor-pointer select-none">
+                            Skip lunch hour (12:00 PM &ndash; 1:00 PM)
+                          </label>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateBatchSlots}
+                            disabled={isCreatingSlot || !batchDate}
+                            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Generating Slots...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>⚡</span>
+                                <span>Generate &amp; Publish All Slots</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── MANAGE UNBOOKED AVAILABILITY SLOT MODAL ── */}
+              {selectedSlotForManage && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-[var(--adm-card-border)] font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Live Slot Inventory
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Consultation Availability Slot
+                        </h3>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setSelectedSlotForManage(null)}
+                        title="Close slot dialog"
+                      />
+                    </div>
+
+                    <div className="p-4 bg-[var(--adm-card-subtle)] rounded-xl border border-[var(--adm-card-border)] space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Status:</span>
+                        <span className="px-2 py-0.5 rounded-full font-bold text-[0.7rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          {selectedSlotForManage.is_available ? "OPEN FOR CLIENT BOOKING" : "RESERVED"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Date:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)]">
+                          {new Date(selectedSlotForManage.start_time).toLocaleDateString(undefined, {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Window:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)] font-mono">
+                          {new Date(selectedSlotForManage.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} &ndash;{" "}
+                          {new Date(selectedSlotForManage.end_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ({selectedSlotForManage.timezone || "EST"})
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-[var(--adm-card-border)] text-[0.68rem] text-[var(--adm-text-muted)] font-mono">
+                        <span>Database ID:</span>
+                        <span className="truncate max-w-[180px]">{selectedSlotForManage.id}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-[var(--adm-text-muted)] leading-relaxed">
+                      Clients viewing your public consultation desk at <a href="/calendar" target="_blank" rel="noreferrer" className="text-[var(--primary)] underline font-semibold">/calendar</a> can select this slot to schedule an appointment.
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--adm-card-border)]">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSlot(selectedSlotForManage.id)}
+                        className="px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
+                      >
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        <span>Delete Slot</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlotForManage(null)}
+                        className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                      >
+                        Close
                       </button>
                     </div>
                   </div>
@@ -6687,7 +8574,10 @@ export default function AdminPage() {
                         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                           {story.videoUrl && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[rgba(26,86,196,0.12)] text-[var(--secondary)] border border-[rgba(26,86,196,0.25)]">
-                              <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 24 24">
+                              <svg
+                                className="w-2.5 h-2.5 fill-current"
+                                viewBox="0 0 24 24"
+                              >
                                 <polygon points="5 3 19 12 5 21 5 3" />
                               </svg>
                               Video Media
@@ -6695,8 +8585,21 @@ export default function AdminPage() {
                           )}
                           {story.gallery && story.gallery.length > 0 && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[rgba(225,77,24,0.1)] text-[var(--primary)] border border-[rgba(225,77,24,0.2)]">
-                              <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                              <svg
+                                className="w-2.5 h-2.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              >
+                                <rect
+                                  width="18"
+                                  height="18"
+                                  x="3"
+                                  y="3"
+                                  rx="2"
+                                  ry="2"
+                                />
                                 <circle cx="9" cy="9" r="2" />
                               </svg>
                               {story.gallery.length} Photos
@@ -7129,6 +9032,379 @@ export default function AdminPage() {
                   </div>
                 </div>
               )}
+
+              {/* ── CREATE CONSULTATION TIME SLOT MODAL ── */}
+              {isCreateSlotModalOpen && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-[var(--adm-card-border)] max-h-[90vh] overflow-y-auto font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Calendar Availability Management
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Create Consultation Time Slot
+                        </h3>
+                        <p className="text-xs text-[var(--adm-text-muted)] mt-0.5">
+                          Published slots appear immediately on the public booking calendar (/calendar).
+                        </p>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setIsCreateSlotModalOpen(false)}
+                        title="Close slot creation dialog"
+                      />
+                    </div>
+
+                    {/* Mode Switcher */}
+                    <div className="flex p-1 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("single")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "single"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        Single Time Slot
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotCreateMode("batch")}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          slotCreateMode === "batch"
+                            ? "bg-[var(--adm-card)] text-[var(--adm-text-primary)] shadow-xs"
+                            : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text-primary)]"
+                        }`}
+                      >
+                        ⚡ Batch Day Generator
+                      </button>
+                    </div>
+
+                    {slotCreateMode === "single" ? (
+                      <div className="space-y-4 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Consultation Date
+                            </label>
+                            <input
+                              type="date"
+                              value={newSlotDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setNewSlotDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Time
+                            </label>
+                            <input
+                              type="time"
+                              value={newSlotTime}
+                              onChange={(e) => setNewSlotTime(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Duration
+                            </label>
+                            <select
+                              value={newSlotDuration}
+                              onChange={(e) => setNewSlotDuration(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes (Standard)</option>
+                              <option value={45}>45 Minutes (Extended)</option>
+                              <option value={60}>60 Minutes (Full Hour)</option>
+                              <option value={90}>90 Minutes (Executive Review)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={newSlotTimezone}
+                              onChange={(e) => setNewSlotTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">Coordinated Universal Time (UTC)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Live Slot Summary Preview */}
+                        <div className="p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl space-y-1">
+                          <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
+                            <span>✓</span>
+                            <span>Live Slot Preview</span>
+                          </div>
+                          <div className="text-xs text-[var(--adm-text-primary)] font-medium">
+                            {new Date(newSlotDate + "T12:00:00").toLocaleDateString(undefined, {
+                              weekday: "long",
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            })}{" "}
+                            &bull; <strong>{newSlotTime}</strong> ({newSlotDuration} min) {newSlotTimezone}
+                          </div>
+                          <div className="text-[0.68rem] text-[var(--adm-text-muted)]">
+                            Will be created with status <strong className="text-emerald-600 dark:text-emerald-400">is_available = true</strong>.
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateSingleSlot}
+                            disabled={isCreatingSlot || !newSlotDate || !newSlotTime}
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Publishing Slot...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>✓</span>
+                                <span>Publish Slot to Calendar</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4 text-xs">
+                        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-800 dark:text-amber-300 text-xs leading-relaxed">
+                          ⚡ <strong>Batch Generator:</strong> Generates consecutive availability slots across your chosen business hours, automatically skipping lunch break.
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Target Business Date
+                            </label>
+                            <input
+                              type="date"
+                              value={batchDate}
+                              min={new Date().toISOString().split("T")[0]}
+                              onChange={(e) => setBatchDate(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Timezone
+                            </label>
+                            <select
+                              value={batchTimezone}
+                              onChange={(e) => setBatchTimezone(e.target.value)}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="EST">Eastern Time (EST/EDT)</option>
+                              <option value="CST">Central Time (CST/CDT)</option>
+                              <option value="MST">Mountain Time (MST/MDT)</option>
+                              <option value="PST">Pacific Time (PST/PDT)</option>
+                              <option value="UTC">UTC</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Start Hour
+                            </label>
+                            <select
+                              value={batchStartHour}
+                              onChange={(e) => setBatchStartHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[7, 8, 9, 10, 11].map((h) => (
+                                <option key={h} value={h}>
+                                  {h}:00 AM
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              End Hour
+                            </label>
+                            <select
+                              value={batchEndHour}
+                              onChange={(e) => setBatchEndHour(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              {[15, 16, 17, 18, 19, 20].map((h) => (
+                                <option key={h} value={h}>
+                                  {h > 12 ? h - 12 : h}:00 {h >= 12 ? "PM" : "AM"}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-[var(--adm-text-primary)] mb-1">
+                              Slot Interval
+                            </label>
+                            <select
+                              value={batchInterval}
+                              onChange={(e) => setBatchInterval(Number(e.target.value))}
+                              className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs text-[var(--adm-text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value={15}>15 Minutes</option>
+                              <option value={30}>30 Minutes</option>
+                              <option value={45}>45 Minutes</option>
+                              <option value={60}>60 Minutes</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <input
+                            type="checkbox"
+                            id="batch-skip-lunch"
+                            checked={batchSkipLunch}
+                            onChange={(e) => setBatchSkipLunch(e.target.checked)}
+                            className="w-4 h-4 rounded text-emerald-600 cursor-pointer"
+                          />
+                          <label htmlFor="batch-skip-lunch" className="text-xs text-[var(--adm-text-primary)] cursor-pointer select-none">
+                            Skip lunch hour (12:00 PM &ndash; 1:00 PM)
+                          </label>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--adm-card-border)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateSlotModalOpen(false)}
+                            className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCreateBatchSlots}
+                            disabled={isCreatingSlot || !batchDate}
+                            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {isCreatingSlot ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                <span>Generating Slots...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>⚡</span>
+                                <span>Generate &amp; Publish All Slots</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── MANAGE UNBOOKED AVAILABILITY SLOT MODAL ── */}
+              {selectedSlotForManage && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-[var(--adm-card)] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-[var(--adm-card-border)] font-[family-name:var(--font-space-grotesk)]">
+                    <div className="flex justify-between items-start border-b border-[var(--adm-card-border)] pb-3">
+                      <div>
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-500 block mb-0.5">
+                          Live Slot Inventory
+                        </span>
+                        <h3 className="text-base font-bold text-[var(--adm-text-primary)]">
+                          Consultation Availability Slot
+                        </h3>
+                      </div>
+                      <AdminModalCloseButton
+                        onClick={() => setSelectedSlotForManage(null)}
+                        title="Close slot dialog"
+                      />
+                    </div>
+
+                    <div className="p-4 bg-[var(--adm-card-subtle)] rounded-xl border border-[var(--adm-card-border)] space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Status:</span>
+                        <span className="px-2 py-0.5 rounded-full font-bold text-[0.7rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          {selectedSlotForManage.is_available ? "OPEN FOR CLIENT BOOKING" : "RESERVED"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Date:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)]">
+                          {new Date(selectedSlotForManage.start_time).toLocaleDateString(undefined, {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--adm-text-muted)]">Window:</span>
+                        <span className="font-bold text-[var(--adm-text-primary)] font-mono">
+                          {new Date(selectedSlotForManage.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} &ndash;{" "}
+                          {new Date(selectedSlotForManage.end_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ({selectedSlotForManage.timezone || "EST"})
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-[var(--adm-card-border)] text-[0.68rem] text-[var(--adm-text-muted)] font-mono">
+                        <span>Database ID:</span>
+                        <span className="truncate max-w-[180px]">{selectedSlotForManage.id}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-[var(--adm-text-muted)] leading-relaxed">
+                      Clients viewing your public consultation desk at <a href="/calendar" target="_blank" rel="noreferrer" className="text-[var(--primary)] underline font-semibold">/calendar</a> can select this slot to schedule an appointment.
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--adm-card-border)]">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSlot(selectedSlotForManage.id)}
+                        className="px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
+                      >
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        <span>Delete Slot</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlotForManage(null)}
+                        className="px-4 py-2 bg-[var(--adm-card-subtle)] hover:bg-[var(--adm-card)] border border-[var(--adm-card-border)] text-[var(--adm-text-primary)] rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -7334,10 +9610,14 @@ export default function AdminPage() {
                   <div>
                     <h3 className="text-sm font-bold text-[var(--adm-text-primary)] font-[family-name:var(--font-space-grotesk)] flex items-center gap-2">
                       <span className="text-base">📅</span>
-                      <span>Google Calendar &amp; Meet OAuth 2.0 Integration</span>
+                      <span>
+                        Google Calendar &amp; Meet OAuth 2.0 Integration
+                      </span>
                     </h3>
                     <p className="text-xs text-[var(--adm-text-muted)] font-medium">
-                      Connect your corporate Google account to automatically generate real Google Meet rooms for every confirmed consultation.
+                      Connect your corporate Google account to automatically
+                      generate real Google Meet rooms for every confirmed
+                      consultation.
                     </p>
                   </div>
                   <div>
@@ -7360,14 +9640,19 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        window.location.href = "/api/auth/google?action=connect";
+                        window.location.href =
+                          "/api/auth/google?action=connect";
                       }}
                       className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 text-white font-bold rounded-xl text-xs shadow-md transition-all cursor-pointer inline-flex items-center gap-2 font-[family-name:var(--font-space-grotesk)]"
                     >
                       <svg className="w-4 h-4 fill-white" viewBox="0 0 24 24">
-                        <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.053 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/>
+                        <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.053 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z" />
                       </svg>
-                      <span>{isGoogleConnected ? "Reconnect Google Account" : "Connect Google Account (1-Click)"}</span>
+                      <span>
+                        {isGoogleConnected
+                          ? "Reconnect Google Account"
+                          : "Connect Google Account (1-Click)"}
+                      </span>
                     </button>
                     {isGoogleConnected && (
                       <button
@@ -7380,13 +9665,45 @@ export default function AdminPage() {
                     )}
                   </div>
                   <div className="p-3 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] rounded-xl space-y-1">
-                    <div className="font-semibold text-[var(--adm-text-primary)]">Google Cloud OAuth Configuration:</div>
+                    <div className="font-semibold text-[var(--adm-text-primary)]">
+                      Google Cloud OAuth Configuration:
+                    </div>
                     <div className="text-[0.7rem] text-[var(--adm-text-muted)] font-mono break-all">
-                      Client ID: 695449473982-eikl3rvjp061di54deoum3t65n3tcnr0.apps.googleusercontent.com
+                      Client ID:
                     </div>
                     <div className="text-[0.7rem] text-[var(--adm-text-muted)] font-mono">
-                      Authorized Redirect URI: https://www.theinfernogroup.com/
+                      Authorized Redirect URI:
                     </div>
+                  </div>
+
+                  {/* Manual Google Refresh Token Fallback Input */}
+                  <div className="pt-2 border-t border-[var(--adm-card-border)] space-y-2">
+                    <label className="block text-[0.75rem] font-semibold text-[var(--adm-text-muted)]">
+                      Or Connect via Direct Google Refresh Token:
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="password"
+                        placeholder="Paste Google OAuth Refresh Token (1//0...)"
+                        value={manualRefreshToken}
+                        onChange={(e) => setManualRefreshToken(e.target.value)}
+                        className="flex-1 bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2.5 text-xs outline-none font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSaveRefreshToken}
+                        disabled={
+                          isSavingRefreshToken || !manualRefreshToken.trim()
+                        }
+                        className="px-4 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-xl hover:opacity-90 disabled:opacity-40 transition-all shrink-0 cursor-pointer"
+                      >
+                        {isSavingRefreshToken ? "Saving..." : "Save Token"}
+                      </button>
+                    </div>
+                    <p className="text-[0.68rem] text-[var(--adm-text-muted)]">
+                      Allows connecting Google Calendar directly without browser
+                      redirects or Google Cloud Console whitelist changes.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -7397,10 +9714,14 @@ export default function AdminPage() {
                   <div>
                     <h3 className="text-sm font-bold text-[var(--adm-text-primary)] font-[family-name:var(--font-space-grotesk)] flex items-center gap-2">
                       <span className="text-base">🎥</span>
-                      <span>Google Meet Permanent Consultation Room Bridge</span>
+                      <span>
+                        Google Meet Permanent Consultation Room Bridge
+                      </span>
                     </h3>
                     <p className="text-xs text-[var(--adm-text-muted)] font-medium">
-                      Configure your verified Google Meet room link. This link will be automatically assigned to client consultations and dispatched in confirmation emails.
+                      Configure your verified Google Meet room link. This link
+                      will be automatically assigned to client consultations and
+                      dispatched in confirmation emails.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -7435,7 +9756,9 @@ export default function AdminPage() {
                     {siteSettings.defaultMeetingUrl && (
                       <button
                         type="button"
-                        onClick={() => window.open(siteSettings.defaultMeetingUrl, "_blank")}
+                        onClick={() =>
+                          window.open(siteSettings.defaultMeetingUrl, "_blank")
+                        }
                         className="px-4 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-xl hover:opacity-90 transition-all shrink-0"
                       >
                         Test Link
@@ -7443,7 +9766,14 @@ export default function AdminPage() {
                     )}
                   </div>
                   <p className="text-[0.7rem] text-[var(--adm-text-muted)]">
-                    Tip: Open <strong className="text-[var(--primary)]">meet.google.com</strong> &rarr; click <strong>&ldquo;New meeting&rdquo;</strong> &rarr; <strong>&ldquo;Create a meeting for later&rdquo;</strong>, copy your permanent room link and paste it here.
+                    Tip: Open{" "}
+                    <strong className="text-[var(--primary)]">
+                      meet.google.com
+                    </strong>{" "}
+                    &rarr; click <strong>&ldquo;New meeting&rdquo;</strong>{" "}
+                    &rarr;{" "}
+                    <strong>&ldquo;Create a meeting for later&rdquo;</strong>,
+                    copy your permanent room link and paste it here.
                   </p>
                 </div>
               </div>
@@ -8341,7 +10671,10 @@ export default function AdminPage() {
                     onChange={(e) =>
                       setEditModal({
                         ...editModal,
-                        item: { ...editModal.item, description: e.target.value },
+                        item: {
+                          ...editModal.item,
+                          description: e.target.value,
+                        },
                       })
                     }
                     className="w-full bg-[var(--adm-card-subtle)] border border-[var(--adm-card-border)] focus:bg-[var(--adm-card)] focus:border-[var(--primary)] rounded-xl p-2 text-xs"
@@ -8540,7 +10873,9 @@ export default function AdminPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--adm-text-muted)]">
-                    Upload or specify the video file for this initiative. If provided, the initiative player will stream this video with autoplay and audio controls.
+                    Upload or specify the video file for this initiative. If
+                    provided, the initiative player will stream this video with
+                    autoplay and audio controls.
                   </p>
                   <VideoDropzone
                     label="Upload or Replace Video File"
@@ -8566,7 +10901,9 @@ export default function AdminPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--adm-text-muted)]">
-                    Upload tournament action photos, team shots, and event highlights. These render in the interactive gallery on the homepage and about page.
+                    Upload tournament action photos, team shots, and event
+                    highlights. These render in the interactive gallery on the
+                    homepage and about page.
                   </p>
                   <GalleryManager
                     label="Initiative Gallery Photos"

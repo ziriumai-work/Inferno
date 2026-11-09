@@ -1,21 +1,38 @@
 /**
- * Google Meet Utility
+ * Google Meet Utilities
  *
- * Ensures all video consultation links are valid, active Google Meet URLs.
- * Eliminates invalid/synthetic meeting codes and ensures real Google Meet rooms.
+ * Dedicated to Google Meet as the primary and default consultation video conferencing bridge.
+ * Formats, sanitizes, and ensures reliable Google Meet URLs across emails, calendar exports,
+ * the consultation portal, and the admin dashboard.
  */
 
+export const DEFAULT_PERMANENT_GOOGLE_MEET_URL = "https://meet.google.com/oef-wqnp-gva";
+
+/**
+ * Strips surrounding quotes (standard and unicode curly/smart quotes), whitespace,
+ * and non-ASCII characters from strings (such as environment variables or user inputs).
+ */
+export function cleanUrlString(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .trim()
+    .replace(/^[\s"'“”‘’`]+|[\s"'“”‘’`]+$/g, "")
+    .replace(/[^\x20-\x7E]/g, "");
+}
+
+/**
+ * Checks for invalid, placeholder, or synthetic meeting codes that fail in Google Meet.
+ */
 export function isInvalidOrFakeMeetUrl(url?: string | null): boolean {
   if (!url) return true;
-  const cleaned = url.trim().toLowerCase();
+  const cleaned = cleanUrlString(url).toLowerCase();
   return (
     cleaned.includes("meet.google.com/meet/") ||
     cleaned.endsWith("meet.google.com/new") ||
     cleaned.endsWith("meet.google.com/new/") ||
     cleaned === "https://meet.google.com/new" ||
     cleaned.includes("lookup/") ||
-    cleaned.includes("ecf-") ||
-    cleaned.includes("eeee") ||
+    cleaned.includes("ecf-eeee-ehf") ||
     cleaned.includes("tigconsult") ||
     cleaned.includes("tig-")
   );
@@ -28,79 +45,120 @@ export function isValidGoogleMeetUrl(url?: string | null): boolean {
   if (!url) return false;
   if (isInvalidOrFakeMeetUrl(url)) return false;
 
-  const cleaned = url.trim().toLowerCase();
+  const cleaned = cleanUrlString(url).toLowerCase();
   return (
     cleaned.startsWith("https://meet.google.com/") ||
     cleaned.startsWith("http://meet.google.com/") ||
-    cleaned.startsWith("meet.google.com/")
+    cleaned.startsWith("meet.google.com/") ||
+    /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleaned)
   );
 }
 
 /**
- * Returns the base URL for the application.
+ * Normalizes any valid Google Meet input into an absolute https://meet.google.com/... URL.
+ */
+export function normalizeGoogleMeetUrl(raw?: string | null): string | null {
+  const cleaned = cleanUrlString(raw);
+  if (!cleaned || isInvalidOrFakeMeetUrl(cleaned)) return null;
+
+  if (cleaned.startsWith("https://meet.google.com/")) {
+    return cleaned;
+  }
+  if (cleaned.startsWith("http://meet.google.com/")) {
+    return cleaned.replace(/^http:\/\//, "https://");
+  }
+  if (cleaned.startsWith("meet.google.com/")) {
+    return `https://${cleaned}`;
+  }
+  if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleaned)) {
+    return `https://meet.google.com/${cleaned.toLowerCase()}`;
+  }
+  return null;
+}
+
+/**
+ * Returns the default permanent Google Meet room URL for consultations.
+ * Prioritizes:
+ * 1. NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL env variable
+ * 2. DEFAULT_PERMANENT_GOOGLE_MEET_URL constant
+ */
+export function getDefaultGoogleMeetUrl(): string {
+  const envUrl = cleanUrlString(process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL);
+  const normalizedEnv = normalizeGoogleMeetUrl(envUrl);
+  if (normalizedEnv) {
+    return normalizedEnv;
+  }
+  return DEFAULT_PERMANENT_GOOGLE_MEET_URL;
+}
+
+/**
+ * Returns the base URL for the application, sanitized of any quotes or trailing slashes.
  */
 export function getBaseSiteUrl(): string {
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  const envUrl = cleanUrlString(process.env.NEXT_PUBLIC_SITE_URL);
+  if (envUrl) {
+    const formatted = envUrl.replace(/\/$/, "");
+    return formatted.startsWith("http") ? formatted : `https://${formatted}`;
   }
   if (typeof window !== "undefined" && window.location.origin) {
     return window.location.origin;
   }
   if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
+    const vercel = cleanUrlString(process.env.VERCEL_URL).replace(/\/$/, "");
+    return `https://${vercel}`;
   }
   return "https://www.theinfernogroup.com";
 }
 
 /**
- * Resolves a valid consultation video room URL.
- * Prioritizes:
- * 1. Admin/SiteSettings default consultation room link (e.g. permanent Google Meet)
- * 2. NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL environment variable
- * 3. The Inferno Group dedicated video room bridge (/meet?id=...) which works 100% of the time
+ * Returns the direct consultation bridge URL on the website (/meet?booking=...).
  */
-export function generateGoogleMeetCode(seed?: string, fallbackDefault?: string): string {
-  // 1. Direct fallback from site settings or parameter
-  if (fallbackDefault && isValidGoogleMeetUrl(fallbackDefault)) {
-    return formatGoogleMeetUrl(fallbackDefault);
-  }
-
-  // 2. Default environment variable
-  const defaultUrl = process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL;
-  if (defaultUrl && isValidGoogleMeetUrl(defaultUrl)) {
-    return formatGoogleMeetUrl(defaultUrl);
-  }
-
-  // 3. Guaranteed live consultation room bridge on The Inferno Group domain
+export function getConsultationBridgeUrl(bookingId?: string): string {
   const baseUrl = getBaseSiteUrl();
-  if (seed) {
-    return `${baseUrl}/meet?id=${encodeURIComponent(seed)}`;
+  if (bookingId) {
+    return `${baseUrl}/meet?booking=${encodeURIComponent(cleanUrlString(bookingId))}`;
   }
-
   return `${baseUrl}/meet`;
 }
 
 /**
- * Formats and sanitizes any user-entered or stored consultation URL.
- * Automatically discards fake/invalid codes (like ecf-eeee-ehf, lookup/tig-..., meet.google.com/new).
+ * Legacy alias for formatGoogleMeetUrl.
+ */
+export function generateGoogleMeetCode(seed?: string, fallbackDefault?: string): string {
+  return formatGoogleMeetUrl(undefined, seed, fallbackDefault);
+}
+
+/**
+ * Formats and sanitizes the Google Meet URL for consultations.
+ * Always resolves to a clean, valid Google Meet URL:
+ * 1. Valid input Google Meet URL (if provided)
+ * 2. Fallback Google Meet default (from site settings)
+ * 3. Environment default Google Meet URL (NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL)
+ * 4. Permanent default Google Meet URL (DEFAULT_PERMANENT_GOOGLE_MEET_URL)
  */
 export function formatGoogleMeetUrl(
   inputUrl?: string | null,
   fallbackId?: string,
   fallbackDefault?: string
 ): string {
-  if (inputUrl && !isInvalidOrFakeMeetUrl(inputUrl)) {
-    const cleaned = inputUrl.trim();
-    if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
-      return cleaned;
-    }
-    if (cleaned.startsWith("meet.google.com/")) {
-      return `https://${cleaned}`;
-    }
-    if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleaned)) {
-      return `https://meet.google.com/${cleaned.toLowerCase()}`;
-    }
+  // 1. Check if direct inputUrl is a valid Google Meet link
+  const normalizedInput = normalizeGoogleMeetUrl(inputUrl);
+  if (normalizedInput) {
+    return normalizedInput;
   }
 
-  return generateGoogleMeetCode(fallbackId, fallbackDefault);
+  // 2. Check if fallbackDefault (e.g. from siteSettings) is a valid Google Meet link
+  const normalizedDefault = normalizeGoogleMeetUrl(fallbackDefault);
+  if (normalizedDefault) {
+    return normalizedDefault;
+  }
+
+  // 3. Fallback to configured permanent Google Meet room
+  const defaultMeet = getDefaultGoogleMeetUrl();
+  if (defaultMeet && isValidGoogleMeetUrl(defaultMeet)) {
+    return defaultMeet;
+  }
+
+  // 4. Fallback to website bridge only if no Google Meet room is found
+  return getConsultationBridgeUrl(fallbackId);
 }

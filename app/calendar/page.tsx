@@ -58,6 +58,20 @@ export default function CalendarPage() {
     }
   };
 
+  // Helper to format ISO time into display time in selected timezone
+  const formatSlotTime = (isoString: string, tz: string) => {
+    try {
+      const date = new Date(isoString);
+      return date.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: getTimeZoneIANAName(tz)
+      });
+    } catch {
+      return new Date(isoString).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    }
+  };
+
   // Generate next 7 business days starting tomorrow
   const getNextBusinessDays = () => {
     const days = [];
@@ -92,7 +106,18 @@ export default function CalendarPage() {
       }
       const data = await res.json();
       if (data.slots) {
-        setSlots(data.slots);
+        // In-memory deduplication by minute precision
+        const uniqueSlotsMap = new Map<string, BookingSlot>();
+        for (const s of data.slots) {
+          const key = new Date(s.start_time).toISOString().substring(0, 16);
+          const existing = uniqueSlotsMap.get(key);
+          if (!existing) {
+            uniqueSlotsMap.set(key, s);
+          } else if (!existing.is_available && s.is_available) {
+            uniqueSlotsMap.set(key, s);
+          }
+        }
+        setSlots(Array.from(uniqueSlotsMap.values()));
       }
     } catch (err: any) {
       console.error("Error fetching live slots:", err);
@@ -106,33 +131,35 @@ export default function CalendarPage() {
     fetchLiveSlots();
   }, [fetchLiveSlots]);
 
-  // Filter slots for currently selected date in the selected timezone
+  // Filter and deduplicate slots for currently selected date in the selected timezone
   const getSlotsForSelectedDate = () => {
     if (!selectedDate || !slots.length) return [];
     
     const tzName = getTimeZoneIANAName(timezone);
     const targetDateStr = selectedDate.toLocaleDateString("en-US", { timeZone: tzName });
-    return slots.filter((slot) => {
+    const daySlots = slots.filter((slot) => {
       const slotDate = new Date(slot.start_time);
       return slotDate.toLocaleDateString("en-US", { timeZone: tzName }) === targetDateStr;
     });
+
+    // Deduplicate by formatted slot time so each time button appears strictly once
+    const uniqueTimeMap = new Map<string, BookingSlot>();
+    for (const slot of daySlots) {
+      const timeKey = formatSlotTime(slot.start_time, timezone);
+      const existing = uniqueTimeMap.get(timeKey);
+      if (!existing) {
+        uniqueTimeMap.set(timeKey, slot);
+      } else if (!existing.is_available && slot.is_available) {
+        uniqueTimeMap.set(timeKey, slot);
+      }
+    }
+
+    return Array.from(uniqueTimeMap.values()).sort(
+      (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+    );
   };
 
   const currentSlots = getSlotsForSelectedDate();
-
-  // Helper to format ISO time into display time in selected timezone
-  const formatSlotTime = (isoString: string, tz: string) => {
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: getTimeZoneIANAName(tz)
-      });
-    } catch {
-      return new Date(isoString).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
-    }
-  };
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,6 +167,7 @@ export default function CalendarPage() {
 
     setIsSubmitting(true);
     setErrorMessage(null);
+    setEmailStatusInfo(null);
 
     try {
       const res = await fetch("/api/bookings", {

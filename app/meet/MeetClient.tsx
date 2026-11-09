@@ -2,13 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { isValidGoogleMeetUrl } from "@/lib/meetUtils";
+import { isValidGoogleMeetUrl, cleanUrlString } from "@/lib/meetUtils";
 
 interface MeetClientProps {
   initialBookingId?: string;
   bookingData?: {
     id: string;
     full_name?: string;
+    email?: string;
+    company?: string;
     meeting_type?: string;
     meeting_url?: string;
     status?: string;
@@ -20,6 +22,7 @@ interface MeetClientProps {
       timezone: string;
     };
   } | null;
+  googleMeetUrl: string;
 }
 
 const CONSULT_TITLES: Record<string, string> = {
@@ -28,25 +31,36 @@ const CONSULT_TITLES: Record<string, string> = {
   teaming: "Prime/Subcontractor Joint-Venture Teaming Review",
 };
 
-export default function MeetClient({ initialBookingId, bookingData }: MeetClientProps) {
-  const [bookingId, setBookingId] = useState(initialBookingId || "");
+export default function MeetClient({
+  initialBookingId,
+  bookingData,
+  googleMeetUrl: propGoogleMeetUrl,
+}: MeetClientProps) {
   const [copied, setCopied] = useState(false);
-  const [isJoined, setIsJoined] = useState(true);
-  const [meetingMode, setMeetingMode] = useState<"embedded" | "google_meet">("embedded");
+  const [countdown, setCountdown] = useState<number | null>(3);
+  const [autoRedirectCancelled, setAutoRedirectCancelled] = useState(false);
 
   const booking = bookingData;
-  const isGoogleMeetValid = isValidGoogleMeetUrl(booking?.meeting_url);
-  const googleMeetUrl = isGoogleMeetValid ? booking!.meeting_url! : "";
+  const meetUrl = cleanUrlString(propGoogleMeetUrl);
+  const isValidMeet = isValidGoogleMeetUrl(meetUrl);
 
-  // Auto-redirect to Google Meet room if valid
+  // Auto-redirect to Google Meet after short countdown
   useEffect(() => {
-    if (googleMeetUrl && isValidGoogleMeetUrl(googleMeetUrl)) {
-      window.location.href = googleMeetUrl;
-    }
-  }, [googleMeetUrl]);
+    if (!isValidMeet || autoRedirectCancelled) return;
 
-  // Compute conference room identifier
-  const safeRoomId = bookingId ? `TheInfernoGroup-${bookingId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 20)}` : "TheInfernoGroup-Consultation";
+    if (countdown === null || countdown <= 0) {
+      if (typeof window !== "undefined") {
+        window.location.href = meetUrl;
+      }
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setCountdown((prev) => (prev !== null && prev > 1 ? prev - 1 : 0));
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [countdown, autoRedirectCancelled, isValidMeet, meetUrl]);
 
   // Formatted date and time
   const formattedTime = booking?.slot?.start_time
@@ -62,42 +76,41 @@ export default function MeetClient({ initialBookingId, bookingData }: MeetClient
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(meetUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-white flex flex-col">
+    <div className="min-h-screen bg-[#070b14] text-white flex flex-col font-[family-name:var(--font-space-grotesk)]">
       {/* Top Navigation & Status Bar */}
-      <header className="border-b border-white/10 bg-[#0a1020]/80 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-6 py-3.5">
+      <header className="border-b border-white/10 bg-[#0a1020]/90 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-6 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2 group">
               <span className="text-xl">🔥</span>
-              <span className="font-bold font-[family-name:var(--font-space-grotesk)] text-sm sm:text-base tracking-wider uppercase text-white group-hover:text-[var(--primary)] transition-colors">
+              <span className="font-bold text-sm sm:text-base tracking-wider uppercase text-white group-hover:text-[var(--primary)] transition-colors">
                 The Inferno Group
               </span>
             </Link>
             <span className="hidden sm:inline-block w-px h-4 bg-white/20"></span>
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[0.68rem] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              256-Bit Encrypted Video Channel
+              Google Meet Consultation Bridge
             </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {googleMeetUrl && (
+            {isValidMeet && (
               <a
-                href={googleMeetUrl}
+                href={meetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 sm:px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 flex items-center gap-1.5"
+                className="px-3.5 sm:px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 flex items-center gap-1.5"
               >
                 <span>🎥</span>
-                <span className="hidden xs:inline">Launch</span>
-                <span>Google Meet</span>
+                <span>Launch Google Meet</span>
                 <span>&rarr;</span>
               </a>
             )}
@@ -148,90 +161,77 @@ export default function MeetClient({ initialBookingId, bookingData }: MeetClient
         </section>
       )}
 
-      {/* Main Video Arena */}
-      <main className="flex-1 flex flex-col p-2 sm:p-4 md:p-6 max-w-7xl w-full mx-auto">
-        <div className="flex-1 min-h-[500px] sm:min-h-[620px] bg-[#0c1220] border border-white/10 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl relative flex flex-col">
-          {/* Top Switcher Bar */}
-          <div className="px-4 py-2.5 bg-black/40 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 font-[family-name:var(--font-space-grotesk)]">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span className="font-bold tracking-wider uppercase text-white/90">
-                Live Video Bridge Room: <span className="font-mono text-emerald-400">{safeRoomId}</span>
-              </span>
-            </div>
-
-            {googleMeetUrl && (
-              <div className="flex items-center gap-2">
-                <span className="text-white/50 text-[0.7rem]">Dual-Bridge Active:</span>
-                <button
-                  type="button"
-                  onClick={() => setMeetingMode("embedded")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                    meetingMode === "embedded"
-                      ? "bg-[var(--primary)] text-white"
-                      : "bg-white/5 text-white/70 hover:bg-white/10"
-                  }`}
-                >
-                  Browser Room
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMeetingMode("google_meet")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                    meetingMode === "google_meet"
-                      ? "bg-blue-600 text-white"
-                      : "bg-white/5 text-white/70 hover:bg-white/10"
-                  }`}
-                >
-                  Google Meet Mode
-                </button>
-              </div>
-            )}
+      {/* Main Google Meet Card Arena */}
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 max-w-4xl w-full mx-auto">
+        <div className="w-full bg-[#0c1220] border border-white/10 rounded-2xl sm:rounded-3xl p-6 sm:p-10 shadow-2xl relative text-center space-y-6">
+          <div className="w-20 h-20 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center mx-auto text-4xl shadow-lg">
+            🎥
           </div>
 
-          {/* Video Container */}
-          <div className="flex-1 relative bg-black flex items-center justify-center">
-            {meetingMode === "google_meet" && googleMeetUrl ? (
-              <div className="max-w-md mx-auto text-center p-8 space-y-6">
-                <div className="w-16 h-16 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center mx-auto text-3xl">
-                  🎥
-                </div>
-                <div className="space-y-2">
-                  <h2 className="text-xl font-bold font-[family-name:var(--font-space-grotesk)]">
-                    Official Google Meet Room
-                  </h2>
-                  <p className="text-xs text-white/70 leading-relaxed">
-                    This consultation is connected to an active Google Meet video room. Click the button below to launch Google Meet directly.
-                  </p>
-                </div>
-                <div className="p-3 bg-white/5 border border-white/10 rounded-xl font-mono text-xs text-blue-300 break-all select-all">
-                  {googleMeetUrl}
-                </div>
-                <a
-                  href={googleMeetUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg transition-all"
-                >
-                  <span>Launch Google Meet in New Window</span>
-                  <span>&rarr;</span>
-                </a>
-              </div>
-            ) : (
-              <iframe
-                title="Inferno Video Conference Bridge"
-                src={`https://meet.jit.si/${encodeURIComponent(safeRoomId)}#userInfo.displayName=${encodeURIComponent(booking?.full_name || "Consultation Participant")}&config.prejoinPageEnabled=false&config.startWithAudioMuted=false&config.startWithVideoMuted=false`}
-                allow="camera; microphone; fullscreen; display-capture; autoplay"
-                className="w-full h-full border-0 absolute inset-0"
-              />
-            )}
+          <div className="space-y-2 max-w-lg mx-auto">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Google Meet Video Room Ready
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              Join Your Consultation on Google Meet
+            </h1>
+            <p className="text-xs sm:text-sm text-white/70 leading-relaxed">
+              Connect directly with our advisory cadre in your official Google Meet conference room.
+              Compatible with all web browsers and the Google Meet app.
+            </p>
+          </div>
+
+          {/* Countdown notice */}
+          {!autoRedirectCancelled && countdown !== null && countdown > 0 && (
+            <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-xs font-mono text-blue-300 inline-flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+              <span>Redirecting to Google Meet in {countdown}s...</span>
+              <button
+                type="button"
+                onClick={() => setAutoRedirectCancelled(true)}
+                className="underline hover:text-white cursor-pointer ml-1"
+              >
+                (Stay on this page)
+              </button>
+            </div>
+          )}
+
+          {/* Direct Link Box */}
+          <div className="p-3.5 bg-white/5 border border-white/10 rounded-xl font-mono text-xs sm:text-sm text-blue-300 break-all select-all max-w-md mx-auto">
+            {meetUrl}
+          </div>
+
+          {/* Primary Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+            <a
+              href={meetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg transition-all active:scale-95 cursor-pointer"
+            >
+              <span>Join Google Meet Now</span>
+              <span>&rarr;</span>
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="w-full sm:w-auto px-5 py-3.5 bg-white/10 hover:bg-white/15 border border-white/15 text-white rounded-xl text-sm font-semibold transition-all cursor-pointer font-mono"
+            >
+              {copied ? "✓ Copied" : "📋 Copy Link"}
+            </button>
+          </div>
+
+          {/* Technical Guidance */}
+          <div className="pt-4 border-t border-white/10 text-xs text-white/50 max-w-lg mx-auto leading-relaxed">
+            💡 <strong>Google Meet Tips:</strong> When prompted, grant your browser permission to use your camera and microphone. If joining from a phone, the Google Meet app will open automatically.
           </div>
         </div>
 
-        {/* Footer Support & Guidance */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-white/50 px-2 font-mono">
+        {/* Footer Support */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-white/50 px-2 font-mono w-full">
           <div>
-            Need assistance or audio troubleshooting? Reach Operations Desk directly at{" "}
+            Need assistance? Reach Operations Desk directly at{" "}
             <a href="mailto:operations@theinfernogroup.com" className="text-[var(--primary)] hover:underline">
               operations@theinfernogroup.com
             </a>

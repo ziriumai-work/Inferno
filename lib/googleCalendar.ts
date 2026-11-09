@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { sanitizeSupabaseUrl, sanitizeSupabaseKey } from "@/lib/supabase/client";
+import { cleanUrlString } from "@/lib/meetUtils";
 
 /**
  * Google Calendar & Google Meet Integration Service
@@ -53,10 +54,10 @@ function getSupabaseClient() {
  * Generates the Google OAuth 2.0 authorization URL
  */
 export function getGoogleAuthUrl(customRedirectUri?: string): string {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientId = cleanUrlString(process.env.GOOGLE_CLIENT_ID);
   const redirectUri =
-    customRedirectUri ||
-    process.env.GOOGLE_REDIRECT_URI ||
+    cleanUrlString(customRedirectUri) ||
+    cleanUrlString(process.env.GOOGLE_REDIRECT_URI) ||
     "https://www.theinfernogroup.com/";
 
   if (!clientId) {
@@ -88,11 +89,11 @@ export async function exchangeCodeForTokens(
   code: string,
   customRedirectUri?: string
 ): Promise<{ success: boolean; tokens?: GoogleCalendarTokens; error?: string }> {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const clientId = cleanUrlString(process.env.GOOGLE_CLIENT_ID);
+  const clientSecret = cleanUrlString(process.env.GOOGLE_CLIENT_SECRET);
   const redirectUri =
-    customRedirectUri ||
-    process.env.GOOGLE_REDIRECT_URI ||
+    cleanUrlString(customRedirectUri) ||
+    cleanUrlString(process.env.GOOGLE_REDIRECT_URI) ||
     "https://www.theinfernogroup.com/";
 
   if (!clientId || !clientSecret) {
@@ -139,7 +140,7 @@ export async function exchangeCodeForTokens(
 }
 
 /**
- * Saves tokens in Supabase site_settings
+ * Saves tokens in Supabase settings / site_settings tables
  */
 export async function saveTokens(tokens: GoogleCalendarTokens): Promise<void> {
   const supabase = getSupabaseClient();
@@ -154,14 +155,38 @@ export async function saveTokens(tokens: GoogleCalendarTokens): Promise<void> {
       }
     }
 
-    await supabase.from("site_settings").upsert(
-      {
-        key: "inferno_google_calendar_tokens",
-        value: tokens,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "key" }
-    );
+    const payloadObj = {
+      key: "inferno_google_calendar_tokens",
+      value: tokens,
+      updated_at: new Date().toISOString(),
+    };
+    const payloadStr = {
+      key: "inferno_google_calendar_tokens",
+      value: JSON.stringify(tokens),
+      updated_at: new Date().toISOString(),
+    };
+
+    // 1. Try 'settings' table first
+    let saved = false;
+    try {
+      const resStr = await supabase.from("settings").upsert(payloadStr, { onConflict: "key" });
+      if (!resStr.error) saved = true;
+    } catch {}
+
+    if (!saved) {
+      try {
+        const resObj = await supabase.from("settings").upsert(payloadObj, { onConflict: "key" });
+        if (!resObj.error) saved = true;
+      } catch {}
+    }
+
+    // 2. Also mirror to 'site_settings' table
+    try {
+      await supabase.from("site_settings").upsert(payloadObj, { onConflict: "key" });
+    } catch {}
+    try {
+      await supabase.from("site_settings").upsert(payloadStr, { onConflict: "key" });
+    } catch {}
   } catch (err) {
     console.warn("Could not save Google tokens in Supabase:", err);
   }
@@ -172,19 +197,40 @@ export async function saveTokens(tokens: GoogleCalendarTokens): Promise<void> {
  */
 export async function getStoredTokens(): Promise<GoogleCalendarTokens | null> {
   // Check env variable fallback
-  const envRefreshToken = process.env.GOOGLE_REFRESH_TOKEN;
+  const envRefreshToken = cleanUrlString(process.env.GOOGLE_REFRESH_TOKEN);
 
   const supabase = getSupabaseClient();
   if (supabase) {
     try {
-      const { data } = await supabase
-        .from("site_settings")
+      let rawValue: any = null;
+
+      // 1. Try 'settings' table first
+      const { data: sData, error: sErr } = await supabase
+        .from("settings")
         .select("value")
         .eq("key", "inferno_google_calendar_tokens")
         .maybeSingle();
 
-      if (data?.value?.access_token || data?.value?.refresh_token) {
-        return data.value as GoogleCalendarTokens;
+      if (!sErr && sData?.value) {
+        rawValue = sData.value;
+      } else {
+        // 2. Fall back to 'site_settings'
+        const { data: ssData } = await supabase
+          .from("site_settings")
+          .select("value")
+          .eq("key", "inferno_google_calendar_tokens")
+          .maybeSingle();
+
+        if (ssData?.value) {
+          rawValue = ssData.value;
+        }
+      }
+
+      if (rawValue) {
+        const parsed = typeof rawValue === "string" ? JSON.parse(rawValue) : rawValue;
+        if (parsed?.access_token || parsed?.refresh_token) {
+          return parsed as GoogleCalendarTokens;
+        }
       }
     } catch (err) {
       console.warn("Could not read Google tokens from Supabase:", err);
@@ -203,6 +249,14 @@ export async function getStoredTokens(): Promise<GoogleCalendarTokens | null> {
 }
 
 /**
+ * Checks if Google Calendar integration is connected and active
+ */
+export async function isGoogleCalendarConnected(): Promise<boolean> {
+  const tokens = await getStoredTokens();
+  return Boolean(tokens?.access_token || tokens?.refresh_token || process.env.GOOGLE_REFRESH_TOKEN);
+}
+
+/**
  * Retrieves a valid Google access token (refreshing automatically if expired)
  */
 export async function getValidAccessToken(): Promise<string | null> {
@@ -215,11 +269,12 @@ export async function getValidAccessToken(): Promise<string | null> {
   }
 
   // Refresh token using refresh_token
-  const refreshToken = tokens.refresh_token || process.env.GOOGLE_REFRESH_TOKEN;
+  const rawRefreshToken = tokens.refresh_token || process.env.GOOGLE_REFRESH_TOKEN;
+  const refreshToken = cleanUrlString(rawRefreshToken);
   if (!refreshToken) return null;
 
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const clientId = cleanUrlString(process.env.GOOGLE_CLIENT_ID);
+  const clientSecret = cleanUrlString(process.env.GOOGLE_CLIENT_SECRET);
   if (!clientId || !clientSecret) return null;
 
   try {
@@ -253,14 +308,6 @@ export async function getValidAccessToken(): Promise<string | null> {
     console.error("Exception refreshing Google access token:", err);
     return null;
   }
-}
-
-/**
- * Checks if Google Calendar integration is connected and active
- */
-export async function isGoogleCalendarConnected(): Promise<boolean> {
-  const tokens = await getStoredTokens();
-  return Boolean(tokens?.refresh_token || process.env.GOOGLE_REFRESH_TOKEN);
 }
 
 /**
@@ -327,10 +374,11 @@ export async function createGoogleCalendarMeetingEvent(
     }
 
     // Extract official Google Meet URL
-    const meetUrl =
+    const rawMeetUrl =
       data.hangoutLink ||
       data.conferenceData?.entryPoints?.find((ep: any) => ep.entryPointType === "video")?.uri ||
       null;
+    const meetUrl = rawMeetUrl ? cleanUrlString(rawMeetUrl) : undefined;
 
     return {
       success: true,

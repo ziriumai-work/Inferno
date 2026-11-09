@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { exchangeCodeForTokens } from "@/lib/googleCalendar";
+import { cleanUrlString } from "@/lib/meetUtils";
 
 export const dynamic = "force-dynamic";
-import { exchangeCodeForTokens } from "@/lib/googleCalendar";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   }
 
   // The redirect_uri passed to token exchange MUST match the redirect_uri used in authorization
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || "https://www.theinfernogroup.com/";
+  const redirectUri = cleanUrlString(process.env.GOOGLE_REDIRECT_URI) || "https://www.theinfernogroup.com/";
   const result = await exchangeCodeForTokens(code, redirectUri);
 
   if (!result.success) {

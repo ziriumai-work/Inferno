@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { sendBookingConfirmation } from "@/lib/email/sendBookingConfirmation";
 import { generateGoogleMeetCode } from "@/lib/meetUtils";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
@@ -160,35 +159,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Send Acknowledgment Email to Client (Pending Admin Confirmation)
-    let emailResult = null;
-    try {
-      emailResult = await sendBookingConfirmation(
-        {
-          bookingId: newBooking.id,
-          fullName: full_name,
-          email,
-          company: company || undefined,
-          meetingType: meeting_type,
-          notes: notes || undefined,
-          startTime: new Date(slot.start_time),
-          endTime: new Date(slot.end_time),
-          timezone: slot.timezone || "EST",
-          isPending: true,
-        },
-        supabase
-      );
-    } catch (emailErr) {
-      console.error("Error triggering confirmation email:", emailErr);
-    }
-
+    // 4. Booking created successfully with status 'pending'
+    // Note: Emails are intentionally NOT sent upon initial booking request.
+    // The consultation email with the meeting link is only sent when the booking
+    // is confirmed and the meeting link is issued (via /api/bookings/send-invite).
     return NextResponse.json(
       {
         success: true,
-        message: "Consultation booked successfully.",
+        message: "Consultation booked successfully. Your request has been reserved and is pending confirmation.",
         booking: newBooking,
         slot,
-        emailResult
       },
       { status: 201 }
     );
@@ -351,7 +331,7 @@ export async function DELETE(request: NextRequest) {
 
     const { data: booking } = await supabase
       .from("bookings")
-      .select("slot_id")
+      .select("slot_id, email")
       .eq("id", id)
       .maybeSingle();
 
@@ -369,6 +349,30 @@ export async function DELETE(request: NextRequest) {
         .from("booking_slots")
         .update({ is_available: true })
         .eq("id", booking.slot_id);
+    }
+
+    // Also clean up any mirrored record in settings table (inferno_leads)
+    try {
+      const { data: leadsRow } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "inferno_leads")
+        .maybeSingle();
+
+      if (leadsRow?.value) {
+        let currentLeads = typeof leadsRow.value === "string" ? JSON.parse(leadsRow.value) : leadsRow.value;
+        if (Array.isArray(currentLeads)) {
+          const filtered = currentLeads.filter((l: any) => l.id !== id && !(booking?.email && l.type === "BOOKING" && l.email === booking.email));
+          if (filtered.length !== currentLeads.length) {
+            await supabase.from("settings").upsert({
+              key: "inferno_leads",
+              value: JSON.stringify(filtered),
+            });
+          }
+        }
+      }
+    } catch (leadsCleanupErr) {
+      console.warn("Could not clean mirrored lead in settings:", leadsCleanupErr);
     }
 
     return NextResponse.json({ success: true, id }, { status: 200 });

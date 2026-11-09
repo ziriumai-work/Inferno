@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendBookingConfirmation } from "@/lib/email/sendBookingConfirmation";
-import { formatGoogleMeetUrl, isInvalidOrFakeMeetUrl } from "@/lib/meetUtils";
+import {
+  formatGoogleMeetUrl,
+  isInvalidOrFakeMeetUrl,
+  isValidGoogleMeetUrl,
+  getDefaultGoogleMeetUrl,
+  cleanUrlString,
+} from "@/lib/meetUtils";
 import {
   isGoogleCalendarConnected,
   createGoogleCalendarMeetingEvent,
@@ -50,7 +56,7 @@ export async function POST(request: NextRequest) {
 
     const slot = booking.booking_slots;
 
-    let defaultMeetingUrl = process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL;
+    let defaultMeetingUrl = cleanUrlString(process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL) || getDefaultGoogleMeetUrl();
     try {
       const { data: settingsRow } = await supabase
         .from("site_settings")
@@ -58,7 +64,10 @@ export async function POST(request: NextRequest) {
         .eq("key", "inferno_site_settings_v1")
         .maybeSingle();
       if (settingsRow?.value?.defaultMeetingUrl) {
-        defaultMeetingUrl = settingsRow.value.defaultMeetingUrl;
+        const cleaned = cleanUrlString(settingsRow.value.defaultMeetingUrl);
+        if (cleaned && isValidGoogleMeetUrl(cleaned)) {
+          defaultMeetingUrl = cleaned;
+        }
       }
     } catch {
       // Non-blocking
@@ -76,15 +85,15 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. Resolve Google Meet URL (via Google Calendar API if connected, or fallback)
-    let finalMeetUrl = meetingUrl;
+    let finalMeetUrl = cleanUrlString(meetingUrl);
     let calendarEventLink: string | undefined = undefined;
 
     const isConnected = await isGoogleCalendarConnected();
     const isCustomUrlProvided =
-      meetingUrl &&
-      !isInvalidOrFakeMeetUrl(meetingUrl) &&
-      !meetingUrl.endsWith("/new") &&
-      meetingUrl !== defaultMeetingUrl;
+      finalMeetUrl &&
+      !isInvalidOrFakeMeetUrl(finalMeetUrl) &&
+      !finalMeetUrl.endsWith("/new") &&
+      finalMeetUrl !== defaultMeetingUrl;
 
     if (isConnected && (!isCustomUrlProvided || isInvalidOrFakeMeetUrl(finalMeetUrl))) {
       try {
@@ -99,7 +108,7 @@ export async function POST(request: NextRequest) {
         });
 
         if (calEvent.success && calEvent.meetingUrl) {
-          finalMeetUrl = calEvent.meetingUrl;
+          finalMeetUrl = cleanUrlString(calEvent.meetingUrl);
           calendarEventLink = calEvent.htmlLink;
         }
       } catch (calErr) {
@@ -115,9 +124,19 @@ export async function POST(request: NextRequest) {
 
     // 5. Update meeting_url and status to 'confirmed' in the database
     try {
+      const updatePayload: Record<string, any> = { status: "confirmed" };
+      // Save meeting_url if it's a real Google Meet room or explicit URL
+      if (isValidGoogleMeetUrl(finalMeetUrl)) {
+        updatePayload.meeting_url = finalMeetUrl;
+      } else if (isValidGoogleMeetUrl(resolvedMeetingUrl)) {
+        updatePayload.meeting_url = resolvedMeetingUrl;
+      } else if (defaultMeetingUrl && isValidGoogleMeetUrl(defaultMeetingUrl)) {
+        updatePayload.meeting_url = defaultMeetingUrl;
+      }
+
       await supabase
         .from("bookings")
-        .update({ meeting_url: resolvedMeetingUrl, status: "confirmed" })
+        .update(updatePayload)
         .eq("id", bookingId);
     } catch (dbErr) {
       console.warn("Could not write meeting_url column directly:", dbErr);

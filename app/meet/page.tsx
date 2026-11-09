@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import MeetClient from "./MeetClient";
 import { constructMetadata } from "@/lib/seoConfig";
 import { createClient } from "@/lib/supabase/server";
-import { isValidGoogleMeetUrl } from "@/lib/meetUtils";
+import {
+  isValidGoogleMeetUrl,
+  cleanUrlString,
+  getDefaultGoogleMeetUrl,
+  formatGoogleMeetUrl,
+} from "@/lib/meetUtils";
 import { isGoogleCalendarConnected, createGoogleCalendarMeetingEvent } from "@/lib/googleCalendar";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = constructMetadata({
-  title: "Live Video Consultation Room | The Inferno Group LLC",
+  title: "Google Meet Video Consultation | The Inferno Group LLC",
   description:
-    "Direct, secure executive video conference bridge for B2G contracting consultations, teaming reviews, and disaster recovery audits.",
+    "Official Google Meet video conference bridge for B2G contracting consultations, teaming reviews, and disaster recovery audits.",
   path: "/meet",
 });
 
@@ -20,16 +24,18 @@ export default async function MeetPage(props: {
   searchParams?: Promise<{ id?: string; booking?: string }>;
 }) {
   const searchParams = await props.searchParams;
-  const bookingId = searchParams?.id || searchParams?.booking || "";
+  const rawId = searchParams?.id || searchParams?.booking || "";
+  const bookingId = cleanUrlString(rawId);
 
-  let redirectTargetUrl: string | null = null;
+  let googleMeetUrl: string = getDefaultGoogleMeetUrl();
   let bookingData: any = null;
+  let defaultMeetingUrl: string =
+    cleanUrlString(process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL) || getDefaultGoogleMeetUrl();
 
   try {
     const supabase = await createClient();
 
-    // 1. Fetch site settings default meeting link if available
-    let defaultMeetingUrl: string | null = process.env.NEXT_PUBLIC_DEFAULT_GOOGLE_MEET_URL || null;
+    // 1. Fetch site settings default meeting link if configured by admin
     try {
       const { data: settingsRow } = await supabase
         .from("site_settings")
@@ -38,7 +44,10 @@ export default async function MeetPage(props: {
         .maybeSingle();
 
       if (settingsRow?.value?.defaultMeetingUrl) {
-        defaultMeetingUrl = settingsRow.value.defaultMeetingUrl;
+        const cleaned = cleanUrlString(settingsRow.value.defaultMeetingUrl);
+        if (cleaned && isValidGoogleMeetUrl(cleaned)) {
+          defaultMeetingUrl = cleaned;
+        }
       }
     } catch {
       // Non-blocking
@@ -75,6 +84,8 @@ export default async function MeetPage(props: {
         bookingData = {
           id: data.id,
           full_name: data.full_name,
+          email: data.email,
+          company: data.company,
           meeting_type: data.meeting_type,
           meeting_url: data.meeting_url,
           status: data.status,
@@ -83,11 +94,11 @@ export default async function MeetPage(props: {
           slot: slotData,
         };
 
-        // If booking already has a valid Google Meet URL, redirect directly
+        // If booking has a valid Google Meet URL, use it
         if (data.meeting_url && isValidGoogleMeetUrl(data.meeting_url)) {
-          redirectTargetUrl = data.meeting_url;
+          googleMeetUrl = formatGoogleMeetUrl(data.meeting_url, bookingId, defaultMeetingUrl);
         } else {
-          // If Google Calendar is connected, dynamically create meeting event
+          // If Google Calendar is authenticated, create meeting event with Google Meet
           const isConnected = await isGoogleCalendarConnected();
           if (isConnected) {
             try {
@@ -109,36 +120,30 @@ export default async function MeetPage(props: {
               });
 
               if (calEvent.success && calEvent.meetingUrl) {
-                redirectTargetUrl = calEvent.meetingUrl;
-                // Update booking record with real meeting url
+                googleMeetUrl = calEvent.meetingUrl;
                 await supabase
                   .from("bookings")
                   .update({ meeting_url: calEvent.meetingUrl })
                   .eq("id", data.id);
               }
             } catch (calErr) {
-              console.warn("Could not auto-generate calendar event in /meet:", calErr);
+              console.warn("Could not create calendar event in /meet:", calErr);
             }
           }
 
-          // Fallback to default meeting URL if available
-          if (!redirectTargetUrl && defaultMeetingUrl && isValidGoogleMeetUrl(defaultMeetingUrl)) {
-            redirectTargetUrl = defaultMeetingUrl;
+          if (!googleMeetUrl || !isValidGoogleMeetUrl(googleMeetUrl)) {
+            googleMeetUrl = formatGoogleMeetUrl(undefined, bookingId, defaultMeetingUrl);
           }
         }
-      } else if (defaultMeetingUrl && isValidGoogleMeetUrl(defaultMeetingUrl)) {
-        redirectTargetUrl = defaultMeetingUrl;
+      } else {
+        googleMeetUrl = formatGoogleMeetUrl(undefined, bookingId, defaultMeetingUrl);
       }
-    } else if (defaultMeetingUrl && isValidGoogleMeetUrl(defaultMeetingUrl)) {
-      redirectTargetUrl = defaultMeetingUrl;
+    } else {
+      googleMeetUrl = formatGoogleMeetUrl(undefined, undefined, defaultMeetingUrl);
     }
   } catch (err) {
-    console.warn("Could not process /meet redirect:", err);
-  }
-
-  // If redirect target is determined, redirect to join meeting immediately
-  if (redirectTargetUrl) {
-    redirect(redirectTargetUrl);
+    console.warn("Could not process /meet data:", err);
+    googleMeetUrl = formatGoogleMeetUrl(undefined, bookingId, defaultMeetingUrl);
   }
 
   return (
@@ -152,7 +157,11 @@ export default async function MeetPage(props: {
         </div>
       }
     >
-      <MeetClient initialBookingId={bookingId} bookingData={bookingData} />
+      <MeetClient
+        initialBookingId={bookingId}
+        bookingData={bookingData}
+        googleMeetUrl={googleMeetUrl}
+      />
     </Suspense>
   );
 }

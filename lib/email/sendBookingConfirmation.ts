@@ -3,7 +3,7 @@ import {
   createGoogleCalendarUrl,
   createOutlookCalendarUrl,
 } from "@/lib/calendarUtils";
-import { formatGoogleMeetUrl } from "@/lib/meetUtils";
+import { formatGoogleMeetUrl, cleanUrlString } from "@/lib/meetUtils";
 import { SupabaseClient } from "@supabase/supabase-js";
 
 export interface BookingConfirmationParams {
@@ -37,18 +37,18 @@ const CONSULT_TYPE_NAMES: Record<string, string> = {
 
 /**
  * Sends a booking confirmation email via Resend API and records execution status in Supabase.
- * If Resend fails or key is unconfigured, logs detailed failure record to safety net (booking_emails table).
+ * Connects directly to Google Meet as the official consultation video bridge.
  */
 export async function sendBookingConfirmation(
   params: BookingConfirmationParams,
   supabase?: SupabaseClient,
 ): Promise<EmailDispatchResult> {
-  const resendApiKey = process.env.RESEND_API_KEY;
+  const resendApiKey = cleanUrlString(process.env.RESEND_API_KEY);
   const fromEmail =
-    process.env.RESEND_FROM_EMAIL ||
+    cleanUrlString(process.env.RESEND_FROM_EMAIL) ||
     "The Inferno Group <operations@theinfernogroup.com>";
   const adminNotificationEmail =
-    process.env.ADMIN_NOTIFICATION_EMAIL || "operations@theinfernogroup.com";
+    cleanUrlString(process.env.ADMIN_NOTIFICATION_EMAIL) || "operations@theinfernogroup.com";
 
   const meetingTitle =
     CONSULT_TYPE_NAMES[params.meetingType] || "Operations Review Consultation";
@@ -59,22 +59,24 @@ export async function sendBookingConfirmation(
     day: "numeric",
   });
   const formattedTime = `${params.startTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })} (${params.timezone})`;
-  const meetUrl = formatGoogleMeetUrl(params.meetingUrl, params.bookingId);
+  
+  // Default to the authentic Google Meet room
+  const googleMeetUrl = formatGoogleMeetUrl(params.meetingUrl, params.bookingId);
 
   const gCalUrl = createGoogleCalendarUrl({
     title: meetingTitle,
-    description: `Booked by: ${params.fullName} (${params.company || "N/A"})\nEmail: ${params.email}\nScope: ${params.notes || "None"}\nGoogle Meet Room: ${meetUrl}`,
+    description: `Booked by: ${params.fullName} (${params.company || "N/A"})\nEmail: ${params.email}\nScope: ${params.notes || "None"}\nGoogle Meet Room: ${googleMeetUrl}`,
     startTime: params.startTime,
     endTime: params.endTime,
-    location: meetUrl,
+    location: googleMeetUrl,
   });
 
   const outlookUrl = createOutlookCalendarUrl({
     title: meetingTitle,
-    description: `Booked by: ${params.fullName} (${params.company || "N/A"})\nEmail: ${params.email}\nScope: ${params.notes || "None"}\nGoogle Meet Room: ${meetUrl}`,
+    description: `Booked by: ${params.fullName} (${params.company || "N/A"})\nEmail: ${params.email}\nScope: ${params.notes || "None"}\nGoogle Meet Room: ${googleMeetUrl}`,
     startTime: params.startTime,
     endTime: params.endTime,
-    location: meetUrl,
+    location: googleMeetUrl,
   });
 
   const htmlBody = `
@@ -93,7 +95,7 @@ export async function sendBookingConfirmation(
           .meet-title { font-size: 17px; font-weight: 700; color: #ffffff; margin-bottom: 8px; }
           .meet-desc { font-size: 13px; color: #cbd5e1; margin: 0 0 16px 0; line-height: 1.5; }
           .btn-meet { display: inline-block; background-color: #e14d18; color: #ffffff !important; padding: 13px 26px; border-radius: 8px; font-weight: 700; font-size: 14px; text-decoration: none; box-shadow: 0 4px 12px rgba(225, 77, 24, 0.35); }
-          .meet-url-fallback { margin-top: 14px; font-size: 11px; color: #94a3b8; word-break: break-all; }
+          .meet-url-fallback { margin-top: 14px; font-size: 12px; color: #94a3b8; word-break: break-all; }
           .details-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 24px 0; }
           .detail-row { margin-bottom: 10px; font-size: 14px; color: #1e293b; }
           .detail-label { color: #e14d18; font-weight: bold; }
@@ -130,29 +132,22 @@ export async function sendBookingConfirmation(
                   </div>
                 </div>
               `
-              : (() => {
-                  const isGoogleMeet = meetUrl.includes("meet.google.com");
-                  return `
+              : `
                 <!-- Video Consultation Room Card -->
                 <div class="meet-card">
-                  <div class="meet-badge">🎥 ${isGoogleMeet ? "Google Meet Video Bridge Ready" : "Executive Video Bridge Ready"}</div>
-                  <div class="meet-title">${isGoogleMeet ? "Your Live Google Meet Link" : "Your Live Consultation Room Link"}</div>
+                  <div class="meet-badge">🎥 Official Google Meet Video Bridge Ready</div>
+                  <div class="meet-title">Your Live Google Meet Room</div>
                   <p class="meet-desc">
-                    ${
-                      isGoogleMeet
-                        ? "Connect directly with our advisory cadre at your scheduled time. You can join via web browser or the Google Meet mobile app."
-                        : "Connect directly with our advisory cadre in your high-definition video room. Works in any web browser on mobile or desktop with zero downloads required."
-                    }
+                    Connect directly with our advisory cadre at your scheduled time. Click the button below to join the video room via Google Meet. Works on any browser and the Google Meet mobile app.
                   </p>
-                  <a href="${meetUrl}" class="btn-meet" target="_blank" rel="noopener noreferrer">
-                    👉 ${isGoogleMeet ? "Click Here to Join Google Meet" : "Click Here to Join Video Consultation"}
+                  <a href="${googleMeetUrl}" class="btn-meet" target="_blank" rel="noopener noreferrer">
+                    👉 Click Here to Join Google Meet
                   </a>
                   <div class="meet-url-fallback">
-                    Direct Meeting Link: <a href="${meetUrl}" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">${meetUrl}</a>
+                    Direct Meeting URL: <a href="${googleMeetUrl}" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">${googleMeetUrl}</a>
                   </div>
                 </div>
-              `;
-                })()
+              `
           }
 
           <div class="details-card">
@@ -188,10 +183,10 @@ export async function sendBookingConfirmation(
   // ics file content
   const icsData = generateICSContent({
     title: meetingTitle,
-    description: `Booked by ${params.fullName} (${params.company || "N/A"})\nEmail: ${params.email}\nScope: ${params.notes || "None"}\nGoogle Meet Video Room: ${meetUrl}`,
+    description: `Booked by ${params.fullName} (${params.company || "N/A"})\nEmail: ${params.email}\nScope: ${params.notes || "None"}\nGoogle Meet Video Room: ${googleMeetUrl}`,
     startTime: params.startTime,
     endTime: params.endTime,
-    location: meetUrl,
+    location: googleMeetUrl,
   });
 
   let result: EmailDispatchResult;
@@ -208,23 +203,15 @@ export async function sendBookingConfirmation(
         reply_to: adminNotificationEmail || "operations@theinfernogroup.com",
         subject: emailSubject,
         html: htmlBody,
-      };
-
-      if (!params.isPending) {
-        payload.attachments = [
+        attachments: [
           {
-            filename: `inferno-consultation-${params.bookingId}.ics`,
+            filename: "consultation-meeting.ics",
             content: Buffer.from(icsData).toString("base64"),
           },
-        ];
-      }
+        ],
+      };
 
-      // Include bcc if adminNotificationEmail is provided and distinct
-      if (adminNotificationEmail && adminNotificationEmail !== params.email) {
-        payload.bcc = [adminNotificationEmail];
-      }
-
-      let resendRes = await fetch("https://api.resend.com/emails", {
+      const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${resendApiKey}`,
@@ -233,90 +220,54 @@ export async function sendBookingConfirmation(
         body: JSON.stringify(payload),
       });
 
-      let resData = await resendRes.json();
+      const data = await res.json();
 
-      // Sandbox safety fallback: If Resend blocks sending to unverified recipient domain in testing mode, redirect to account owner email (rafkhan9323@gmail.com)
-      if (
-        !resendRes.ok &&
-        (resendRes.status === 403 || resendRes.status === 422) &&
-        adminNotificationEmail
-      ) {
-        console.warn(
-          `Resend sandbox mode active for ${params.email}: ${resData.message}. Rerouting sandbox test copy to owner inbox (${adminNotificationEmail}).`,
-        );
-        delete payload.bcc;
-        payload.to = [adminNotificationEmail];
-        payload.subject = `[Sandbox Test Delivery] Booking Confirmed: ${meetingTitle} (Client: ${params.fullName} <${params.email}>)`;
-
-        resendRes = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${resendApiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        });
-        resData = await resendRes.json();
-      }
-
-      if (resendRes.ok && resData.id) {
+      if (res.ok && data.id) {
         result = {
           emailSent: true,
           provider: "resend",
           status: "sent",
-          messageId: resData.id,
+          messageId: data.id,
         };
       } else {
-        const errorMsg =
-          resData.message ||
-          resData.error ||
-          "Resend API returned non-OK response.";
-        console.error("Resend API dispatch error:", errorMsg);
         result = {
           emailSent: false,
           provider: "resend",
           status: "failed",
-          error: errorMsg,
+          error: data.message || "Failed to dispatch email through Resend API",
         };
       }
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      console.error("Resend network error:", errorMessage);
+    } catch (err: any) {
       result = {
         emailSent: false,
         provider: "resend",
         status: "failed",
-        error: errorMessage || "Failed to reach Resend API endpoint.",
+        error: err.message || "Network exception contacting Resend API",
       };
     }
   } else {
-    // Missing API Key -> Logged safety net
     result = {
       emailSent: false,
       provider: "fallback_logger",
       status: "logged_offline",
-      error: "RESEND_API_KEY is not configured in environment variables.",
+      error: "RESEND_API_KEY environment variable is missing",
     };
   }
 
-  // Safety net DB recording: Always log dispatch attempt result into Supabase or logs
+  // Safety net: Log email dispatch record in Supabase
   if (supabase) {
     try {
       await supabase.from("booking_emails").insert({
         booking_id: params.bookingId,
         recipient_email: params.email,
-        subject: `Booking Confirmed: ${meetingTitle}`,
-        status: result.status,
+        meeting_url: googleMeetUrl,
         provider: result.provider,
-        message_id: result.messageId || null,
+        status: result.status,
+        resend_id: result.messageId || null,
         error_message: result.error || null,
-        sent_at: new Date().toISOString(),
       });
-    } catch (dbErr) {
-      console.error(
-        "Error writing safety-net record to booking_emails:",
-        dbErr,
-      );
+    } catch (logErr) {
+      console.warn("Could not write safety log to booking_emails table:", logErr);
     }
   }
 

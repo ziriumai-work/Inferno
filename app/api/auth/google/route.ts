@@ -50,10 +50,18 @@ export async function POST(request: NextRequest) {
     const { action, refreshToken } = body;
 
     if (action === "disconnect") {
-      await supabase
-        .from("site_settings")
-        .delete()
-        .eq("key", "inferno_google_calendar_tokens");
+      try {
+        await supabase
+          .from("settings")
+          .delete()
+          .eq("key", "inferno_google_calendar_tokens");
+      } catch {}
+      try {
+        await supabase
+          .from("site_settings")
+          .delete()
+          .eq("key", "inferno_google_calendar_tokens");
+      } catch {}
       return NextResponse.json({ success: true, message: "Google Calendar disconnected." });
     }
 
