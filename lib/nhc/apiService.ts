@@ -537,40 +537,99 @@ export async function normalizeStorm(raw: any): Promise<DetailedStorm> {
   };
 }
 
+function parseProbability(val: unknown, fallback = 0): number {
+  if (typeof val === "number" && !isNaN(val)) return val;
+  if (typeof val === "string") {
+    const num = parseInt(val.replace(/[^0-9]/g, ""), 10);
+    if (!isNaN(num)) return num;
+  }
+  return fallback;
+}
+
+function normalizeMapServerBasin(rawBasin?: string): BasinType {
+  const b = (rawBasin || "").toLowerCase();
+  if (b.includes("atl") || b.includes("al")) return "AL";
+  if (b.includes("east") || b.includes("ep") || b.includes("pac")) return "EP";
+  if (b.includes("cent") || b.includes("cp")) return "CP";
+  return "AL";
+}
+
 export async function fetchTropicalDisturbances(basin = "atlc", days = "7"): Promise<DisturbanceArea[]> {
   const isAtlantic = basin === "atlc";
   const isEPac = basin === "epac";
-  const basinFilter = isAtlantic ? "AL" : isEPac ? "EP" : "CP";
+  const basinFilter: BasinType = isAtlantic ? "AL" : isEPac ? "EP" : "CP";
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const timeoutId = setTimeout(() => controller.abort(), 7000);
 
   try {
-    // Query NOAA NHC ArcGIS MapServer service for GTWO areas
-    const layerId = days === "2" ? 2 : 0; // Layer 2 = 2-Day GTWO, Layer 0 = 7-Day GTWO
+    // In NOAA's MapServer:
+    // Layer 3 = Seven-Day Potential Development Region (esriGeometryPolygon with prob2day, prob7day, risk2day, risk7day, basin)
+    // Layer 1 = Two-Day Current Location points
+    // Layer 2 = Seven-Day Current Location points
+    const layerId = 3;
     const url = `${MAPSERVER_BASE}/${layerId}/query?where=1%3D1&outFields=*&f=geojson`;
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": "InfernoGroup-HurricaneDashboard/2.0" },
-      next: { revalidate: TRACKER_UPDATE_INTERVAL_SECONDS },
-    });
+    // Also fetch the live official Tropical Weather Outlook text for verbatim description matching
+    const outlookXmlUrl = isAtlantic
+      ? "https://www.nhc.noaa.gov/index-at.xml"
+      : isEPac
+      ? "https://www.nhc.noaa.gov/index-ep.xml"
+      : "https://www.nhc.noaa.gov/index-cp.xml";
+
+    const [mapRes, xmlText] = await Promise.all([
+      fetch(url, {
+        signal: controller.signal,
+        headers: { "User-Agent": "InfernoGroup-HurricaneDashboard/2.0 (contact: ops@theinfernogroup.com)" },
+        next: { revalidate: TRACKER_UPDATE_INTERVAL_SECONDS },
+      }),
+      fetchTextUrl(outlookXmlUrl),
+    ]);
+
     clearTimeout(timeoutId);
 
-    if (!res.ok) throw new Error("NOAA MapServer returned error status");
+    if (!mapRes.ok) throw new Error(`NOAA MapServer returned status ${mapRes.status}`);
 
-    const data = await res.json();
-    const features = data?.features || [];
+    const data = await mapRes.json();
+    const rawFeatures = Array.isArray(data?.features) ? data.features : [];
 
-    const disturbances: DisturbanceArea[] = features.map((feat: any, index: number) => {
+    // Filter features matching the requested basin
+    const basinFeatures = rawFeatures.filter((feat: any) => {
+      const featBasin = normalizeMapServerBasin(feat?.properties?.basin);
+      return featBasin === basinFilter;
+    });
+
+    // Extract official disturbance paragraphs from NOAA's RSS description
+    let officialParagraphs: string[] = [];
+    if (xmlText) {
+      const itemMatch = xmlText.match(/<item>([\s\S]*?)<\/item>/);
+      const descMatch = itemMatch ? itemMatch[1].match(/<!\[CDATA\[([\s\S]*?)\]\]>/) : null;
+      if (descMatch) {
+        const cleanDesc = descMatch[1].replace(/<br\s*\/?>/gi, "\n");
+        // Extract paragraphs discussing formation chances
+        const blocks = cleanDesc.split(/\n\s*\n/).map((b) => b.trim()).filter((b) => b.length > 0);
+        officialParagraphs = blocks.filter((b) =>
+          b.toLowerCase().includes("formation chance") ||
+          b.toLowerCase().includes("low pressure") ||
+          b.toLowerCase().includes("shower") ||
+          b.toLowerCase().includes("disturbance")
+        );
+      }
+    }
+
+    const disturbances: DisturbanceArea[] = [];
+
+    basinFeatures.forEach((feat: any, index: number) => {
       const props = feat?.properties || {};
       const geom = feat?.geometry || {};
       const coordsRaw = geom?.coordinates?.[0] || [];
 
       // GeoJSON coordinates are [lon, lat], convert to Leaflet [lat, lon]
       const coordinates: [number, number][] = Array.isArray(coordsRaw)
-        ? coordsRaw.map((c: number[]) => [c[1], c[0]])
+        ? coordsRaw.map((c: number[]) => [Number(c[1].toFixed(4)), Number(c[0].toFixed(4))])
         : [];
+
+      if (coordinates.length === 0) return;
 
       // Calculate centroid lat/lng for center marker
       let latSum = 0;
@@ -579,40 +638,61 @@ export async function fetchTropicalDisturbances(basin = "atlc", days = "7"): Pro
         latSum += lat;
         lonSum += lon;
       });
-      const count = coordinates.length || 1;
-      const centerPosition: [number, number] = [latSum / count, lonSum / count];
+      const count = coordinates.length;
+      const centerPosition: [number, number] = [
+        Number((latSum / count).toFixed(4)),
+        Number((lonSum / count).toFixed(4)),
+      ];
 
-      const chance2 = parseNum(props.LOW_FORMATION_CHANCE || props.PROB2DAY || props.FORMATION_CHANCE, 20);
-      const chance7 = parseNum(props.HIGH_FORMATION_CHANCE || props.PROB7DAY || props.FORMATION_CHANCE_7D, 40);
+      // Parse NOAA lowercase properties: prob2day ("0%"), prob7day ("20%"), risk2day, risk7day
+      const chance2 = parseProbability(props.prob2day ?? props.PROB2DAY, 0);
+      const chance7 = parseProbability(props.prob7day ?? props.PROB7DAY, 0);
 
-      const maxChance = days === "2" ? chance2 : chance7;
+      // If user filtered for 2-day view and this system has 0% 2-day chance, skip on 2-day filter
+      if (days === "2" && chance2 === 0) {
+        return;
+      }
+
+      const activeChance = days === "2" ? chance2 : chance7;
+      const rawRisk = days === "2" ? props.risk2day : props.risk7day;
       const riskLevel: "Low" | "Medium" | "High" =
-        maxChance >= 60 ? "High" : maxChance >= 30 ? "Medium" : "Low";
+        rawRisk === "High" || activeChance >= 60
+          ? "High"
+          : rawRisk === "Medium" || activeChance >= 30
+          ? "Medium"
+          : "Low";
 
-      return {
-        id: props.DISTURBANCE_ID || `dist-${basinFilter}-${index + 1}`,
-        name: props.NAME || `Tropical Disturbance ${index + 1}`,
-        basin: basinFilter as BasinType,
+      // Match official NOAA discussion paragraph if available
+      const matchedDesc =
+        officialParagraphs[index] ||
+        officialParagraphs[0] ||
+        `Area of low pressure monitored by NOAA National Hurricane Center (${activeChance}% formation chance through ${days} days).`;
+
+      disturbances.push({
+        id: props.idp_source || `noaa-dist-${basinFilter}-${props.objectid || index + 1}`,
+        name: `Disturbance Area ${index + 1} (${props.basin || basinFilter})`,
+        basin: basinFilter,
         formationChance2Day: chance2,
         formationChance7Day: chance7,
         riskLevel,
         coordinates,
         centerPosition,
         discussionUrl: `https://www.nhc.noaa.gov/gtwo.php?basin=${basin}`,
-        description: props.SUMMARY || props.DISCUSSION || "Shower and thunderstorm activity associated with a low-pressure area.",
-        lastUpdated: new Date().toISOString(),
-      };
+        description: matchedDesc,
+        lastUpdated: props.idp_filedate
+          ? new Date(props.idp_filedate).toISOString()
+          : new Date().toISOString(),
+      });
     });
 
-    if (disturbances.length > 0) {
-      return disturbances;
-    }
-  } catch {
+    // When NOAA is reachable, return the genuine live disturbances (even if 0 when the basin is calm)
+    return disturbances;
+  } catch (err: unknown) {
     clearTimeout(timeoutId);
+    console.warn("NOAA Live MapServer fetch encountered an error:", err);
+    // Only fall back to archive simulation if NOAA connection completely fails
+    return getFallbackDisturbances(basinFilter, days);
   }
-
-  // Fallback realistic disturbance dataset when NOAA feed has no active disturbances or is offline
-  return getFallbackDisturbances(basinFilter, days);
 }
 
 function getFallbackDisturbances(basin: string, days: string): DisturbanceArea[] {

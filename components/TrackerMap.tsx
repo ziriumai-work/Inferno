@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Fragment, useEffect } from "react";
+import React, { Fragment, useEffect, useState } from "react";
 
 import {
   CircleMarker,
@@ -188,6 +188,8 @@ export default function TrackerMap({
     getStormLon(storm)!,
   ]);
 
+  const [showRadar, setShowRadar] = useState(false);
+
   const basinPreset = BASIN_CENTERS[selectedBasin] || BASIN_CENTERS.atlc;
   const initialCenter: [number, number] = bounds.length
     ? bounds[0]
@@ -195,6 +197,27 @@ export default function TrackerMap({
 
   return (
     <div className="h-[360px] sm:h-[460px] lg:h-[560px] min-h-[300px] w-full rounded-[20px] sm:rounded-[24px] overflow-hidden relative shadow-[0_8px_32px_rgba(225,77,24,0.08),0_2px_8px_rgba(0,0,0,0.04)]">
+      {/* Live Map Overlay Controls */}
+      <div className="absolute top-3 right-3 z-[1000] flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShowRadar((prev) => !prev)}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer backdrop-blur-md ${
+            showRadar
+              ? "bg-emerald-600 text-white border border-emerald-400 shadow-emerald-500/20"
+              : "bg-white/90 text-slate-800 hover:bg-white border border-slate-300"
+          }`}
+          title="Toggle live composite Doppler precipitation radar from NOAA NEXRAD"
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              showRadar ? "bg-white animate-pulse" : "bg-slate-400"
+            }`}
+          />
+          Live NOAA Radar
+        </button>
+      </div>
+
       <MapContainer
         center={initialCenter}
         zoom={basinPreset.zoom}
@@ -206,6 +229,15 @@ export default function TrackerMap({
         <TileLayer url={NOAA_OCEAN_BASE_URL} />
         {/* Ocean Reference Labels & Geographic Boundaries Overlay */}
         <TileLayer url={NOAA_OCEAN_REF_URL} pane="shadowPane" />
+
+        {/* Live NOAA Doppler Radar (NEXRAD) Composite Overlay */}
+        {showRadar && (
+          <TileLayer
+            url="https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"
+            opacity={0.65}
+            zIndex={400}
+          />
+        )}
 
         <MapViewControl basin={selectedBasin} bounds={bounds} />
 

@@ -49,6 +49,20 @@ export default function TrackerPage() {
   const [nextSyncAt, setNextSyncAt] = useState<string | null>(null);
   const [syncCycleTick, setSyncCycleTick] = useState(0);
   const [forceRefreshNext, setForceRefreshNext] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState(60);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (nextSyncAt) {
+        const remaining = Math.max(
+          0,
+          Math.round((new Date(nextSyncAt).getTime() - Date.now()) / 1000)
+        );
+        setCountdownSeconds(remaining);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [nextSyncAt]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -298,74 +312,83 @@ export default function TrackerPage() {
           </p>
 
           {/* Real-Time Live Sync Status Bar */}
-          <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-4 sm:gap-6 px-5 sm:px-7 py-4 rounded-2xl bg-white border border-[var(--border)] text-sm text-[var(--text-muted)] shadow-sm">
-            <span className="inline-flex items-center gap-2 font-bold text-[var(--text-bright)]">
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  loading
-                    ? "bg-amber-500 animate-pulse"
-                    : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
-                }`}
-              />
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
-                <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
-                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
-                <line x1="12" y1="20" x2="12.01" y2="20"></line>
-              </svg>
-              Live Sync (60s Cadence)
-            </span>
-            {lastSyncedAt && (
-              <span className="inline-flex items-center gap-2">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <polyline points="12 7 12 12 15.5 14"></polyline>
+          <div className="mt-7 flex flex-col items-center gap-2.5">
+            <div className="inline-flex flex-wrap items-center justify-center gap-4 sm:gap-6 px-5 sm:px-7 py-3.5 rounded-2xl bg-white border border-[var(--border)] text-sm text-[var(--text-muted)] shadow-sm">
+              <span className="inline-flex items-center gap-2 font-bold text-[var(--text-bright)]">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    loading
+                      ? "bg-amber-500 animate-pulse"
+                      : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                  }`}
+                />
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                  <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <line x1="12" y1="20" x2="12.01" y2="20"></line>
                 </svg>
-                Last Updated:{" "}
-                <strong className="text-[var(--text-bright)]">
-                  {new Date(lastSyncedAt).toLocaleString([], {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </strong>
+                Live NOAA Telemetry
               </span>
-            )}
-            {nextSyncAt && (
-              <span className="inline-flex items-center gap-2">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21.5 2v6h-6"></path>
-                  <path d="M21.34 15.57a10 10 0 1 1-.57-8.38"></path>
-                </svg>
-                Next Auto-Update:{" "}
-                <strong className="text-[var(--primary)] font-semibold">
-                  {new Date(nextSyncAt).toLocaleString([], {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </strong>
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={handleManualSync}
-              disabled={loading}
-              className="px-3 py-1.5 rounded-lg bg-[var(--panel-dark)] hover:bg-[var(--primary)] text-[var(--text-bright)] hover:text-white border border-[var(--border)] font-bold text-[0.72rem] transition-all cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 active:scale-95 shadow-2xs"
-            >
-              <svg
-                className={`w-3 h-3 ${loading ? "animate-spin" : ""}`}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
+              {lastSyncedAt && (
+                <span className="inline-flex items-center gap-2 text-xs sm:text-sm">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15.5 14"></polyline>
+                  </svg>
+                  Updated:{" "}
+                  <strong className="text-[var(--text-bright)]">
+                    {new Date(lastSyncedAt).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                    })}
+                  </strong>
+                </span>
+              )}
+              {nextSyncAt && (
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21.5 2v6h-6"></path>
+                    <path d="M21.34 15.57a10 10 0 1 1-.57-8.38"></path>
+                  </svg>
+                  Next Poll:{" "}
+                  <strong className="text-[var(--primary)] font-semibold font-mono">
+                    {countdownSeconds}s
+                  </strong>
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleManualSync}
+                disabled={loading}
+                className="px-3 py-1.5 rounded-lg bg-[var(--panel-dark)] hover:bg-[var(--primary)] text-[var(--text-bright)] hover:text-white border border-[var(--border)] font-bold text-[0.72rem] transition-all cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 active:scale-95 shadow-2xs"
+                title="Force refresh live feed directly from NOAA servers"
               >
-                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-              </svg>
-              <span>{loading ? "Syncing…" : "Sync Now"}</span>
-            </button>
+                <svg
+                  className={`w-3 h-3 ${loading ? "animate-spin" : ""}`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                >
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                </svg>
+                <span>{loading ? "Syncing…" : "Sync Live Feed"}</span>
+              </button>
+            </div>
+
+            {/* Official NOAA Real-Time Status Pill */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>
+                NOAA National Hurricane Center:{" "}
+                {metrics?.activeStormsCount === 0
+                  ? "No Active Cyclones in Atlantic/Pacific"
+                  : `${metrics?.activeStormsCount} Active Tropical Cyclone(s)`}{" "}
+                • {disturbances.length} Active Disturbance Area(s) Monitored
+              </span>
+            </div>
           </div>
 
           <div className="hero-cta-row">
