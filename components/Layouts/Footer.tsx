@@ -83,7 +83,10 @@ export default function Footer() {
     };
   }, []);
 
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/infernollc/admin")) {
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/infernollc/admin")
+  ) {
     return null;
   }
   const uei =
