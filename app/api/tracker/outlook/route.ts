@@ -51,7 +51,12 @@ export async function GET(req: NextRequest) {
       .replace(/&amp;/g, "&")
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"');
+      .replace(/&quot;/g, '"')
+      // Strip WMO/NWS transmission headers (e.g. 000, ABNT20 KNHC 182326, TWOAT)
+      .replace(/^[\s\r\n]*(\d{3}[\s\r\n]+)?([A-Z0-9]{4,6}[\s\r\n]+[A-Z0-9]{4}[\s\r\n]+\d{6}[\s\r\n]+)?(TWO[A-Z]{2}[\s\r\n]+)?/i, "")
+      // Strip trailing $$ delimiter and clean whitespace
+      .replace(/\$\$[\s\S]*$/g, "")
+      .trim();
     
     const fetchedAt = new Date().toISOString();
     const nextUpdateAt = new Date(Date.now() + TRACKER_UPDATE_INTERVAL_MS).toISOString();

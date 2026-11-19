@@ -54,13 +54,13 @@ export default function StormOverviewCards({ metrics }: StormOverviewCardsProps)
                 : "border-[var(--border)] shadow-none translate-y-0"
             }`}
           >
-            <div className="text-[0.68rem] sm:text-[0.75rem] font-semibold text-muted uppercase tracking-wider mb-[0.35rem]">
+            <div className="text-[0.68rem] sm:text-[0.75rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-[0.35rem]">
               {card.label}
             </div>
-            <div className="text-[1.5rem] sm:text-[2rem] font-extrabold font-space text-bright leading-none mb-[0.35rem]">
+            <div className="text-[1.5rem] sm:text-[2rem] font-extrabold font-[family-name:var(--font-space-grotesk)] text-[var(--text-bright)] leading-none mb-[0.35rem]">
               {card.value}
             </div>
-            <div className="text-[0.65rem] sm:text-[0.7rem] text-muted">{card.sub}</div>
+            <div className="text-[0.65rem] sm:text-[0.7rem] text-[var(--text-muted)]">{card.sub}</div>
           </div>
         );
       })}

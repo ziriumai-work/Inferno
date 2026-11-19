@@ -667,28 +667,26 @@ export default function TrackerPage() {
               </div>
             </div>
 
-            {/* Main Interactive Map & Details Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-8 xl:gap-10">
-              {/* Single Interactive Map Container */}
-              <div
-                className={`glow-card reveal bg-white border border-[var(--border)] rounded-[20px] p-3 sm:p-4 relative overflow-hidden shadow-xs ${isMounted ? "active" : ""}`}
-              >
-                <TrackerMap
-                  storms={legacyStorms}
-                  activeStormId={activeStorm?.id || ""}
-                  onStormSelect={(id) => setActiveStormId(id)}
-                  disturbances={disturbances}
-                  showDisturbances={showDisturbances}
-                  selectedBasin={selectedBasin}
-                />
-              </div>
+            {/* 1. Main Interactive Map Container (Spacious Full-Width Display) */}
+            <div
+              className={`glow-card reveal bg-white border border-[var(--border)] rounded-[22px] p-3 sm:p-4.5 relative overflow-hidden shadow-xs mb-8 ${isMounted ? "active" : ""}`}
+            >
+              <TrackerMap
+                storms={legacyStorms}
+                activeStormId={activeStorm?.id || ""}
+                onStormSelect={(id) => setActiveStormId(id)}
+                disturbances={disturbances}
+                showDisturbances={showDisturbances}
+                selectedBasin={selectedBasin}
+              />
+            </div>
 
-              {/* Active Storm Details & NOAA Outlook Discussion Panel */}
-              <div className="flex flex-col gap-6">
-                {/* Active Storm Details Card */}
-                <div
-                  className={`glow-card reveal bg-white border border-[var(--border)] rounded-[20px] p-6 sm:p-7 flex flex-col gap-5 shadow-xs ${isMounted ? "active" : ""}`}
-                >
+            {/* 2. Directly Under the Map: 2-Column Responsive Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start mb-8">
+              {/* Left Column (Under the Map): Selected System Telemetry Dossier */}
+              <div
+                className={`glow-card reveal bg-white border border-[var(--border)] rounded-[22px] p-6 sm:p-7 flex flex-col gap-5 shadow-xs ${isMounted ? "active" : ""}`}
+              >
                   {activeStorm ? (
                     <>
                       <div className="flex justify-between items-center flex-wrap gap-2">
@@ -856,36 +854,119 @@ export default function TrackerPage() {
                       No storm system currently selected.
                     </div>
                   )}
+              </div>
+
+              {/* Right Column (At the Right, Under the Map): Official NOAA Outlook & Discussion Panel */}
+              <div
+                className={`glow-card reveal bg-white border border-[var(--border)] rounded-[22px] p-6 sm:p-7 flex flex-col gap-4 shadow-xs ${isMounted ? "active" : ""}`}
+              >
+                <div className="flex justify-between items-center flex-wrap gap-2 pb-3 border-b border-[var(--border)]">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-[var(--primary)] font-bold uppercase tracking-wider">
+                        Official NHC Intelligence
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[0.62rem] font-bold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Live NWS Feed
+                      </span>
+                    </div>
+                    <h3 className="mt-1 mb-0 font-[family-name:var(--font-space-grotesk)] text-[1.3rem] font-extrabold text-[var(--text-bright)]">
+                      Tropical Weather Outlook
+                    </h3>
+                  </div>
+                  <span className="py-1 px-3 rounded-lg font-bold text-xs bg-[rgba(225,77,24,0.08)] text-[var(--primary)] border border-[rgba(225,77,24,0.2)]">
+                    {selectedBasin === "atlc"
+                      ? "Atlantic (AL)"
+                      : selectedBasin === "epac"
+                        ? "Eastern Pacific (EP)"
+                        : "Central Pacific (CP)"}
+                  </span>
                 </div>
 
-                {/* NOAA Discussion Panel */}
-                <div
-                  className={`glow-card reveal bg-white border border-[var(--border)] rounded-[20px] p-6 sm:p-7 shadow-xs ${isMounted ? "active" : ""}`}
-                >
-                  <h4 className="font-[family-name:var(--font-space-grotesk)] text-[1.1rem] font-bold mb-3 text-[var(--text-bright)]">
-                    NOAA Outlook Text Discussion (
-                    {selectedBasin === "atlc"
-                      ? "Atlantic"
-                      : selectedBasin === "epac"
-                        ? "Pacific"
-                        : "Central Pacific"}
-                    )
-                  </h4>
-                  {outlookLoading ? (
-                    <div className="text-[var(--text-muted)] text-xs">
-                      Loading official text statement…
-                    </div>
-                  ) : outlookData?.description ? (
-                    <div className="bg-slate-50 border border-[var(--border)] p-4 rounded-xl max-h-[220px] overflow-y-auto">
-                      <pre className="whitespace-pre-wrap font-mono text-xs text-[var(--text-bright)] leading-relaxed">
-                        {outlookData.description}
-                      </pre>
-                    </div>
-                  ) : (
-                    <div className="text-[var(--text-muted)] text-xs">
-                      No text discussion available.
-                    </div>
+                {/* Status & Issuance Metadata */}
+                <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[var(--text-muted)]">Agency:</span>
+                    <strong className="text-[var(--text-bright)]">
+                      NOAA / NWS National Hurricane Center
+                    </strong>
+                  </div>
+                  {outlookData?.pubDate && (
+                    <span className="text-[var(--text-muted)] font-mono text-[0.72rem]">
+                      Issued: {new Date(outlookData.pubDate).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
                   )}
+                </div>
+
+                {/* Monitored Disturbances Summary Banner */}
+                {disturbances.length > 0 ? (
+                  <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between flex-wrap gap-2 text-xs">
+                    <div className="flex items-center gap-2 font-bold text-amber-900">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                      <span>{disturbances.length} Active Disturbance Area(s) Monitored</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-[0.72rem] font-semibold text-amber-800">
+                      <span>48-Hr: <strong>{disturbances[0]?.formationChance2Day ?? 0}%</strong></span>
+                      <span>&bull;</span>
+                      <span>7-Day: <strong>{disturbances[0]?.formationChance7Day ?? 0}%</strong></span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>All tropical zones tranquil — No active formation areas monitored in this sector.</span>
+                  </div>
+                )}
+
+                {/* Official Text Discussion Body */}
+                {outlookLoading ? (
+                  <div className="text-[var(--text-muted)] text-xs py-10 text-center bg-slate-50 rounded-xl border border-[var(--border)]">
+                    Loading live NOAA statement…
+                  </div>
+                ) : outlookData?.description ? (
+                  <div className="bg-slate-50/90 border border-[var(--border)] p-4 sm:p-5 rounded-xl max-h-[360px] overflow-y-auto shadow-2xs">
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-[var(--text-bright)] leading-relaxed font-normal">
+                      {outlookData.description}
+                    </pre>
+                  </div>
+                ) : (
+                  <div className="text-[var(--text-muted)] text-xs py-10 text-center bg-slate-50 rounded-xl border border-[var(--border)]">
+                    No active outlook discussion statement currently published.
+                  </div>
+                )}
+
+                {/* External NOAA Action Link */}
+                <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-[var(--border)] text-xs">
+                  <a
+                    href={`https://www.nhc.noaa.gov/gtwo.php?basin=${selectedBasin}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[var(--primary)] font-bold hover:underline inline-flex items-center gap-1.5"
+                  >
+                    <span>Read on NOAA National Hurricane Center Official Portal</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleManualSync}
+                    disabled={loading}
+                    className="text-[var(--text-muted)] hover:text-[var(--text-bright)] font-semibold text-[0.72rem] cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <svg className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                    </svg>
+                    Refresh
+                  </button>
                 </div>
               </div>
             </div>
